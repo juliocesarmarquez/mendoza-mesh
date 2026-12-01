@@ -78,10 +78,10 @@ El sitio usa rutas relativas, así que funciona igual en `usuario.github.io/mend
 
 ## Antes de publicar
 
-- [ ] Resolver los pendientes de [`VERIFICAR.md`](VERIFICAR.md): normativa de ENACOM, versiones de las placas, presets de la región, etc.
+- [ ] Resolver los pendientes de [`VERIFICAR.md`](VERIFICAR.md): tus decisiones (titular, contacto, canales, agenda y relación con el canal MendozaMesh), la categoría de LoRa ante ENACOM y el preset en San Juan y San Luis.
 - [ ] Poner la dirección de contacto real (ver [Editar contenido](#editar-contenido)).
 - [ ] Reemplazar la agenda de ejemplo y completar los canales de la comunidad.
-- [ ] Reemplazar la URL provisoria con `herramientas/cambiar_url.py`.
+- [x] Reemplazar la URL provisoria con `herramientas/cambiar_url.py` (hecho: https://juliocesarmarquez.github.io/mendoza-mesh/).
 - [ ] Correr `python3 herramientas/revisar_enlaces.py --externos --verificar` y que no queden problemas.
 
 ## Editar contenido

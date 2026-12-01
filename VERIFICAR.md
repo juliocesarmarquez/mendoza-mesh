@@ -4,7 +4,7 @@ Todo lo que el sitio marca como `[verificar]` o que todavía no está confirmado
 Los números se mantienen entre fases (el 9 ya está resuelto). Cuando resolvamos uno, pasa a «Resueltos» con su fuente.
 
 Para ver los marcadores que quedan en las páginas:
-`python3 herramientas/revisar_enlaces.py --verificar` (hoy son 23 marcas para 13 ítems).
+`python3 herramientas/revisar_enlaces.py --verificar` (hoy son 9 marcas para 7 ítems).
 
 ## Abiertos
 
@@ -22,9 +22,7 @@ Para ver los marcadores que quedan en las páginas:
 
 | # | Ítem | Dónde aparece | Por qué está pendiente | Fuente sugerida |
 |---|---|---|---|---|
-| 5 | Condiciones técnicas de la banda 915–928 MHz (potencia máxima, PIRE, ancho de banda) | `lora.html`, `preguntas.html`, `equipos.html` (alta potencia), `laboratorio.html` (calculadora) | ENACOM confirma que la banda es de uso compartido sin autorización (Res. 581/18) con las condiciones de la Res. 4653/19, pero no pude leer el anexo técnico. Una búsqueda menciona 30 dBm conducidos y 36 dBm PIRE (anexo de la Res. 581/18). La Res. 1132/2023 pide un ancho mínimo de 500 kHz para «modulación digital de banda ancha» en 902–928 MHz, y no está claro cómo aplica a LoRa | https://www.enacom.gob.ar/multimedia/normativas/2019/res4653.pdf y https://www.enacom.gob.ar/multimedia/normativas/2018/res581MM.pdf |
-| 6 | Región ANZ para Argentina | `configurar.html` (paso 4) | Lo confirman la tabla oficial de regiones por país y la comunidad MeshArg («ANZ, en todo el país»). Lo dejé marcado porque pediste contrastarlo también con ENACOM | https://meshtastic.org/docs/configuration/region-by-country/ |
-| 7 | Si los presets Turbo (500 kHz) están permitidos en Argentina | `meshtastic.html` (presets) | La documentación dice que 500 kHz no es legal en todas las regiones | ENACOM, Res. 4653/19 |
+| 5 | En qué categoría de la Res. ENACOM 4653/19 entra LoRa | `lora.html`, `preguntas.html`, `equipos.html` (alta potencia), `laboratorio.html` (calculadora) | Los límites ya están confirmados (ver «Resueltos»), pero cambian según el tipo de sistema: banda ancha digital (1 W y 4 W de PIRE, con un ancho mínimo de 500 kHz), salto de frecuencia o «otros sistemas» (200 µW de PIRE). La norma no nombra a LoRa, que usa espectro ensanchado por chirp (ni DSSS ni OFDM) y no salta de frecuencia en Meshtastic. La norma técnica de la Res. 1132/2023 dice que su lista de tecnologías «no es exhaustiva» y deja otras «a consideración de ENACOM» | Consulta a ENACOM, o el registro RAMATEL de algún equipo LoRa homologado en el país |
 
 ### La red de Cuyo
 
@@ -32,19 +30,18 @@ Para ver los marcadores que quedan en las páginas:
 |---|---|---|---|---|
 | 8 | Preset en San Juan y San Luis | `meshtastic.html` (presets) | Para Mendoza, MeshArg indica Long Fast (canal MendozaMesh). Para San Juan y San Luis no encontré datos | Hilos provinciales del Telegram de MeshArg |
 
-### Contenido técnico y créditos
-
-| # | Ítem | Dónde aparece | Por qué está pendiente | Fuente sugerida |
-|---|---|---|---|---|
-| 3 | Si alcanza con la declaración de marca en castellano | Pie de todas las páginas | La política de Meshtastic pide la declaración y un aviso de no afiliación «prominente». Hoy va en castellano, y el aviso de no afiliación también en inglés | https://meshtastic.org/docs/legal/licensing-and-trademark/ o trademark@meshtastic.org |
-| 10 | Versión actual de cada placa de la comparativa (9 modelos) | `equipos.html` | Los fabricantes cambian de versión seguido. Los datos salen de las fichas oficiales (documentación 2.8) | https://meshtastic.org/docs/hardware/devices/ |
-| 18 | Licencia de la app oficial de MeshCore para celular | `index.html` (comparación «Meshtastic, MeshCore y Reticulum») | El firmware es MIT (README y API de GitHub). MeshArg dice que MeshCore «no es 100% open source (solo el Companion)», pero el README, docs.meshcore.io y el flasher no dicen qué licencia tiene la app de Android/iOS. meshcore.co.uk respondió 403 | https://github.com/meshcore-dev/MeshCore y la ficha de la app en las tiendas |
-| 13 | Carga de baterías de litio por debajo de 0 °C | `equipos.html` (accesorios) | Es una recomendación general: depende de la química y de la hoja de datos de cada batería | Hoja de datos del fabricante |
-
 ## Resueltos
 
 | Ítem | Resolución | Fuente |
 |---|---|---|
+| Límites de la banda 915–928 MHz (parte del ítem 5, 01/12/2026) | Res. 581/18, anexo: 30 dBm (1 W) conducidos y 36 dBm (4 W) de PIRE; con antenas de más de 6 dBi se baja la potencia en lo que excedan. Los equipos tienen que estar homologados (art. 4.3). Res. 4653/19, anexo técnico (IF-2019-39048876): banda ancha digital, 1 W y 4 W de PIRE, ancho de al menos 500 kHz y 8 dBm en 3 kHz; salto de frecuencia, 1 W y 4 W con 50 frecuencias o más, y 0,25 W y 1 W con 25 a 49; otros sistemas, 200 µW de PIRE. La Res. 1132/2023 aprobó las normas técnicas de ensayo con los mismos límites. La calculadora del Laboratorio avisa si la PIRE supera 36 dBm | https://www.enacom.gob.ar/multimedia/normativas/2018/res581MM.pdf, https://www.enacom.gob.ar/multimedia/normativas/2019/res4653.pdf y https://www.enacom.gob.ar/multimedia/normativas/2023/res1132.pdf |
+| Observatorio Pierre Auger (nuevo, 01/12/2026) | La Res. 4653/19 (art. 11) obliga a evitar interferencias perjudiciales a sus estaciones. También cita la Res. 2772/98, que modificó el cuadro de bandas (CABFRA) para proteger su sistema en 902–928 y 2400–2483,5 MHz, entre los paralelos 34°40′ y 35°50′ S y los meridianos 68°30′ y 69°55′ O. Se agregó un aviso en `lora.html` | https://www.enacom.gob.ar/multimedia/normativas/2019/res4653.pdf |
+| 6. Región ANZ para Argentina (01/12/2026) | En el firmware, ANZ va de 915 a 928 MHz con un límite de 30 dBm (`RDEF(ANZ, 915.0f, 928.0f, …, 30, …)`): coincide exactamente con la banda de uso compartido y con el techo de potencia conducida de ENACOM. US (902–928 MHz) incluye el tramo de 902 a 915 MHz, que queda fuera de esa banda | `src/mesh/RadioInterface.cpp` de https://github.com/meshtastic/firmware y la Res. 581/18 |
+| 7. Presets Turbo (500 kHz) en Argentina (01/12/2026) | En 915–928 MHz, la Res. 4653/19 no fija un ancho máximo salvo para el salto de frecuencia (500 kHz), que Meshtastic no usa: para banda ancha digital pide un mínimo de 500 kHz y para otros sistemas no pone restricciones. El ancho no es el problema; la duda de potencia sigue en el ítem 5 | https://www.enacom.gob.ar/multimedia/normativas/2019/res4653.pdf |
+| 3. Declaración de marca (01/12/2026) | La política pide incluir la declaración tal cual. El pie de las 11 páginas ahora la trae en castellano y, como «Texto original», en inglés literal, junto con el aviso de no afiliación y el enlace a meshtastic.org | https://meshtastic.org/docs/legal/licensing-and-trademark/ (fuente en GitHub: meshtastic/meshtastic, `docs/legal/licensing-and-trademark.mdx`) |
+| 10. Versiones de las placas (01/12/2026) | Las 9 coinciden con las fichas oficiales actuales: Heltec V3/V3.1 y V4 (además de la variante V4-R8, ya mencionada), Wireless Tracker V2, Mesh Node T114, T-Beam Supreme, T-Echo (y Plus), RAK4631 con RAK19007, T1000-E y Solar Node P1/P1 Pro. También se cotejaron los datos de cada fila. La tabla ahora dice la fecha y remite a la lista oficial | `docs/hardware/devices/` de https://github.com/meshtastic/meshtastic |
+| 13. Carga de baterías de litio bajo 0 °C (01/12/2026) | «Consumer-grade lithium-ion batteries cannot be charged below 0°C»: se deposita litio metálico en el ánodo y la degradación es permanente. El texto cita la fuente y sigue remitiendo a la hoja de datos de cada batería | https://batteryuniversity.com/article/bu-410-charging-at-high-and-low-temperatures |
+| 18. App oficial de MeshCore (01/12/2026) | La publica Liam Cottle («The Official MeshCore Companion App»). Su ficha de Google Play no indica licencia ni enlaza código, y el autor no tiene un repositorio público de la app (su cliente web `meshcore-web`, MIT, está archivado). Hay clientes libres de terceros, como meshcore-open (MIT) y MeshCoreOne (GPL-3.0) | Ficha `com.liamcottle.meshcore.android` en Google Play y API de GitHub |
 | Texto de marca de Meshtastic | Se usa la declaración oficial: «Meshtastic® is a registered trademark of Meshtastic LLC…» y el aviso de no afiliación pedido para sitios comunitarios | https://meshtastic.org/docs/legal/licensing-and-trademark/ |
 | Licencia del sitio | Textos bajo CC BY-SA 4.0 y código bajo MIT (decisión del 20/11/2026) | Vos |
 | Mecanismo del formulario de contacto | Correo prellenado (`mailto:`), ahora en `contacto.html`; falta la dirección (ítem 14) | Vos (20/11 y 23/11/2026) |

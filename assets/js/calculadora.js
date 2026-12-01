@@ -46,6 +46,7 @@
     var despejeNecesario = 0.6 * fresnel;
     var perdida = 32.45 + 20 * Math.log10(F_MHZ) + 20 * Math.log10(d);
     var recibida = ptx + 2 * g - perdida;
+    var pire = ptx + g;                                   // sin contar la pérdida del cable
     var sensibilidad = 22 - PRESUPUESTO[preset];
     var margen = recibida - sensibilidad;
 
@@ -67,6 +68,9 @@
       "<dt>Pérdida en espacio libre</dt><dd>" + f(perdida, 1) + " dB a " + F_MHZ + " MHz.</dd>" +
       "<dt>Señal estimada</dt><dd>" + f(recibida, 1) + " dBm (sensibilidad del preset: " + f(sensibilidad, 0) + " dBm).</dd>" +
       "<dt>Margen</dt><dd>" + (margen >= 0 ? "+" : "") + f(margen, 1) + " dB. Los árboles, edificios y cerros suelen restar varios dB más.</dd>" +
+      "<dt>Potencia por la antena (PIRE)</dt><dd>" + f(pire, 0) + " dBm en cada nodo, sin contar la pérdida del cable. " +
+        (pire > 36 ? "<strong>Supera los 36 dBm</strong> que la Resolución 581/18 fija como techo de la banda: bajá la potencia."
+                   : "No supera el techo de 36 dBm de la banda (Resolución 581/18).") + "</dd>" +
       "</dl>";
   }
 

@@ -106,7 +106,18 @@
         <p>El consumo es bajo porque el equipo pasa casi todo el tiempo escuchando y transmite en ráfagas cortas.</p>
 
         <h2 id="bandas">Bandas sin licencia</h2>
-        <p>LoRa usa <a href="glosario.html#ism">bandas ISM</a>: frecuencias de uso compartido que no requieren una licencia individual, pero sí respetar límites técnicos. En Argentina, la banda de 915 a 928&nbsp;MHz es de uso compartido sin autorización, según la Resolución 581/18 y las condiciones de la Resolución ENACOM 4653/19 <span class="verificar">[verificar potencia y condiciones técnicas]</span>.</p>
+        <p>LoRa usa <a href="glosario.html#ism">bandas ISM</a>: frecuencias de uso compartido que no requieren una licencia individual, pero sí respetar límites técnicos. En Argentina, la banda de 915 a 928&nbsp;MHz es de uso compartido sin autorización, según la Resolución 581/18 del ex Ministerio de Modernización. Su anexo fija el techo de la banda: 30&nbsp;<a href="glosario.html#dbm">dBm</a> (1&nbsp;W) de potencia conducida y 36&nbsp;dBm (4&nbsp;W) de PIRE, que es la potencia que sale por la antena contando su ganancia. Con una antena de más de 6&nbsp;<a href="glosario.html#dbi">dBi</a>, hay que bajar la potencia del transmisor en lo que la antena supere esos 6&nbsp;dBi. Además, los equipos tienen que estar homologados.</p>
+        <p>Las condiciones técnicas las fija la Resolución ENACOM 4653/19, y cambian según el tipo de sistema:</p>
+        <ul>
+          <li><strong>Modulación digital de banda ancha</strong> (por ejemplo, DSSS u OFDM): hasta 1&nbsp;W conducido y 4&nbsp;W de PIRE, con un ancho de banda de al menos 500&nbsp;kHz.</li>
+          <li><strong>Salto de frecuencia</strong>: hasta 1&nbsp;W y 4&nbsp;W de PIRE con 50 frecuencias o más; hasta 0,25&nbsp;W y 1&nbsp;W de PIRE con 25 a 49.</li>
+          <li><strong>Otros sistemas</strong>: hasta 200&nbsp;µW de PIRE.</li>
+        </ul>
+        <p>La norma no nombra a LoRa, y no está claro en cuál de esos grupos entra <span class="verificar">[verificar con ENACOM en qué categoría entra LoRa]</span>. Mientras tanto, no superes la potencia que el firmware permite para tu región ni le agregues amplificadores al nodo.</p>
+        <div class="aviso aviso--importante" role="note">
+          <svg class="aviso__icono" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 2.5 20h19z"/><path d="M12 10v4.5"/><path d="M12 17.4v.1"/></g></svg>
+          <p><strong>En el sur de Mendoza:</strong> la misma Resolución 4653/19 (artículo 11) obliga a todos los usuarios del espectro a evitar interferencias perjudiciales sobre las estaciones del Observatorio Pierre Auger, en la zona de Malargüe. También recuerda que en 1998 se modificó el cuadro de bandas para proteger de toda interferencia el sistema de radio del proyecto, en las bandas de 902 a 928&nbsp;MHz y de 2400 a 2483,5&nbsp;MHz, entre los paralelos 34°40′ y 35°50′ S y los meridianos 68°30′ y 69°55′ O. Si vas a instalar un nodo por esa zona, tenelo en cuenta.</p>
+        </div>
         <p>LoRa no es lo mismo que <a href="glosario.html#lorawan">LoRaWAN</a>: Meshtastic usa la radio LoRa, pero no la red LoRaWAN.</p>
 
         <h2 id="velocidad-alcance-consumo">Velocidad, alcance y consumo</h2>
@@ -132,6 +143,8 @@
             <li><span><a href="https://www.semtech.com/lora/what-is-lora">Qué es LoRa, en el sitio de Semtech</a> <span class="nota">(en inglés)</span></span></li>
             <li><span><a href="https://meshtastic.org/docs/overview/radio-settings/">Ajustes de radio y presets de Meshtastic</a> <span class="nota">(en inglés)</span></span></li>
             <li><span><a href="https://www.enacom.gob.ar/bandas-de-uso-compartido-sin-autorizacion_p680">Bandas de uso compartido sin autorización, ENACOM</a></span></li>
+            <li><span><a href="https://www.enacom.gob.ar/multimedia/normativas/2018/res581MM.pdf">Resolución 581/18, con el anexo de bandas y potencias</a> <span class="nota">(PDF)</span></span></li>
+            <li><span><a href="https://www.enacom.gob.ar/multimedia/normativas/2019/res4653.pdf">Resolución ENACOM 4653/19: parámetros técnicos de las bandas de uso compartido</a> <span class="nota">(PDF)</span></span></li>
             <li><span><a href="https://meshtastic.org/docs/overview/range-tests/">Pruebas de alcance registradas por la comunidad Meshtastic</a> <span class="nota">(en inglés)</span></span></li>
           </ul>
         </section>
@@ -183,7 +196,7 @@
         </nav>
       </div>
       <div class="pie__legal">
-        <p><strong>Marca.</strong> Meshtastic® es una marca registrada de Meshtastic LLC. Los componentes de software de Meshtastic se publican bajo diversas licencias; consultá GitHub para más detalles. No se ofrece ninguna garantía: el uso es bajo tu propio riesgo. Este sitio no está afiliado ni respaldado por el proyecto Meshtastic (<span lang="en">This site is not affiliated with or endorsed by the Meshtastic project</span>). Sitio oficial: <a href="https://meshtastic.org/">meshtastic.org</a>. LoRa® es una marca registrada de Semtech Corporation.</p>
+        <p><strong>Marca.</strong> Meshtastic® es una marca registrada de Meshtastic LLC. Los componentes de software de Meshtastic se publican bajo diversas licencias; consultá GitHub para más detalles. No se ofrece ninguna garantía: el uso es bajo tu propio riesgo. Este sitio no está afiliado ni respaldado por el proyecto Meshtastic. Texto original: <span lang="en">Meshtastic® is a registered trademark of Meshtastic LLC. Meshtastic software components are released under various licenses, see GitHub for details. No warranty is provided - use at your own risk. This site is not affiliated with or endorsed by the Meshtastic project.</span> Sitio oficial: <a href="https://meshtastic.org/">meshtastic.org</a>. LoRa® es una marca registrada de Semtech Corporation.</p>
         <p><strong>Licencia.</strong> Textos bajo <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es">CC BY-SA 4.0</a>; código bajo <a href="https://opensource.org/license/mit">licencia MIT</a>. Tipografías Atkinson Hyperlegible y Fraunces bajo licencia SIL OFL 1.1. Escena 3D hecha con <a href="https://threejs.org/">three.js</a> (licencia MIT).</p>
         <a class="pie__arriba" href="#contenido">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 19V5M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
