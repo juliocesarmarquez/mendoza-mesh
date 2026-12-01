@@ -742,6 +742,67 @@
 @keyframes tramo-vertical { from { background-position: 0 0; } to { background-position: 0 11px; } }
 @keyframes tramo-horizontal { from { background-position: 0 0; } to { background-position: 11px 0; } }
 
+/* Grupos de la ruta («Entender» y «Conectarte»), solo en pantallas anchas:
+   en las angostas lo explica el texto de la introducción. */
+.ruta-grupos { display: none; }
+@media (min-width: 60rem) {
+  .ruta-grupos {
+    display: grid;
+    grid-template-columns: 2fr 3fr;
+    gap: var(--esp-5);
+    margin-bottom: var(--esp-4);
+  }
+  .ruta-grupos span {
+    padding-top: var(--esp-2);
+    border-top: 2px solid var(--linea-suave);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ocre);
+  }
+}
+
+/* --- Características: dato destacado en cada tarjeta --------------------------- */
+.tarjeta__dato {
+  align-self: flex-start;
+  margin-bottom: var(--esp-2);
+  padding: 0.15rem 0.55rem;
+  font-family: var(--fuente-mono);
+  font-size: 0.8125rem;
+  color: var(--verde);
+  background: var(--superficie-2);
+  border: 1px solid var(--linea-suave);
+  border-radius: var(--radio-chico);
+}
+.tarjeta .tarjeta__dato { color: var(--verde); }
+
+/* --- Meshtastic, MeshCore y Reticulum ------------------------------------------- */
+.red__etiqueta {
+  position: absolute;
+  top: calc(-1 * var(--esp-3));
+  left: var(--esp-5);
+  padding: 0.15rem 0.65rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--sobre-vino);
+  background: var(--vino);
+  border-radius: 999px;
+}
+.tarjeta .red__etiqueta { color: var(--sobre-vino); }
+.tarjeta.red--principal { border-color: var(--vino); }
+.red__datos { display: grid; gap: var(--esp-3); margin-top: var(--esp-2); }
+.red__datos dt {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--texto-suave);
+}
+.red__datos dd { margin-top: 0.1rem; }
+
 /* --- Usos de la malla ------------------------------------------------------- */
 .usos {
   list-style: none;

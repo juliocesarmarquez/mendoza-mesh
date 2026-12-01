@@ -4,7 +4,7 @@ Todo lo que el sitio marca como `[verificar]` o que todavía no está confirmado
 Los números se mantienen entre fases (el 9 ya está resuelto). Cuando resolvamos uno, pasa a «Resueltos» con su fuente.
 
 Para ver los marcadores que quedan en las páginas:
-`python3 herramientas/revisar_enlaces.py --verificar` (hoy son 22 marcas para 12 ítems).
+`python3 herramientas/revisar_enlaces.py --verificar` (hoy son 23 marcas para 13 ítems).
 
 ## Abiertos
 
@@ -38,6 +38,7 @@ Para ver los marcadores que quedan en las páginas:
 |---|---|---|---|---|
 | 3 | Si alcanza con la declaración de marca en castellano | Pie de todas las páginas | La política de Meshtastic pide la declaración y un aviso de no afiliación «prominente». Hoy va en castellano, y el aviso de no afiliación también en inglés | https://meshtastic.org/docs/legal/licensing-and-trademark/ o trademark@meshtastic.org |
 | 10 | Versión actual de cada placa de la comparativa (9 modelos) | `equipos.html` | Los fabricantes cambian de versión seguido. Los datos salen de las fichas oficiales (documentación 2.8) | https://meshtastic.org/docs/hardware/devices/ |
+| 18 | Licencia de la app oficial de MeshCore para celular | `index.html` (comparación «Meshtastic, MeshCore y Reticulum») | El firmware es MIT (README y API de GitHub). MeshArg dice que MeshCore «no es 100% open source (solo el Companion)», pero el README, docs.meshcore.io y el flasher no dicen qué licencia tiene la app de Android/iOS. meshcore.co.uk respondió 403 | https://github.com/meshcore-dev/MeshCore y la ficha de la app en las tiendas |
 | 13 | Carga de baterías de litio por debajo de 0 °C | `equipos.html` (accesorios) | Es una recomendación general: depende de la química y de la hoja de datos de cada batería | Hoja de datos del fabricante |
 
 ## Resueltos
@@ -66,6 +67,11 @@ Para ver los marcadores que quedan en las páginas:
 | «OK to MQTT» desde el firmware 2.5 | El campo `Data.bitfield` (bit 0 = ok_to_mqtt) existe desde la 2.5.0, según los comentarios del protobuf oficial. Además, el firmware no sube a un broker público paquetes de otros nodos sin ese bit | https://github.com/meshtastic/protobufs/blob/master/meshtastic/mesh.proto y src/mqtt/MQTT.cpp del firmware |
 | Versión de three.js | 0.186.1, la versión para la que están escritas las skills de cloudai-x/threejs-skills (r186). La última publicada al 23/11/2026 es la 0.187.0; para actualizar, cambiar `THREE_VERSION` en `herramientas/empaquetar_three.sh` y revisar la escena | npm (`npm view three`) y https://github.com/cloudai-x/threejs-skills |
 | Versión de esbuild para empaquetar three.js | 0.28.2 (última al 23/11/2026), fijada en `herramientas/empaquetar_three.sh` | npm (`npm view esbuild`) |
+| Características de Meshtastic en Inicio | Lista oficial: «Long range (331km record…)», «No phone required for mesh communication», «Decentralized communication», «Encrypted communication», «Excellent battery life» | https://meshtastic.org/docs/introduction/ (30/11/2026) |
+| Licencias de Meshtastic, MeshCore y Reticulum | Firmware de Meshtastic: GPL-3.0. MeshCore: MIT. Reticulum: «Reticulum License», una licencia propia parecida a la MIT con restricciones de uso (no usarlo en sistemas para dañar personas ni para entrenar IA) | API de GitHub (meshtastic/firmware, meshcore-dev/MeshCore) y el archivo LICENSE de markqvist/Reticulum (30/11/2026) |
+| Tipos de equipo de MeshCore | Companion (se usa con una app o cliente por BLE, USB o wifi y no retransmite), Repeater y Room Server | README de https://github.com/meshcore-dev/MeshCore y su flasher |
+| Medios y apps de Reticulum | Funciona sobre LoRa con RNode, radio por paquetes, wifi, Ethernet e IP; apps Sideband, Nomad Network y MeshChatX | https://reticulum.network/ y el README de markqvist/Reticulum |
+| Inundación gestionada en el explorador | Espera según SNR (los de señal débil retransmiten primero), cancelación de los CLIENT, ROUTER y ROUTER_LATE que retransmiten siempre, ACK implícito | https://meshtastic.org/docs/overview/mesh-algo/ y la tabla de roles de `meshtastic.html` |
 | Coordenadas decorativas de las bandas y el pie (32°53′ S · 68°50′ O) | Ciudad de Mendoza: −32,8897, −68,8444 | Wikipedia en español, artículo «Mendoza (Argentina)» (API de coordenadas) |
 
 ### Archivo: investigación del mapa (para cuando se retome)

@@ -9,7 +9,8 @@ Es un sitio estático (HTML, CSS y JavaScript sin frameworks) publicado en GitHu
 **https://juliocesarmarquez.github.io/mendoza-mesh/**
 
 > **Estado:** sitio completo, con el rediseño de noviembre de 2026: interfaz renovada, escena 3D
-> con three.js y página de Contacto. La sección Mapa se retiró para rehacerla más adelante (ver
+> con three.js y página de Contacto. Desde el 30/11/2026, Inicio es un **explorador de la malla**
+> nocturno e interactivo (ver [Explorador de la malla](#explorador-de-la-malla)). La sección Mapa se retiró para rehacerla más adelante (ver
 > [Recuperar el mapa](#recuperar-el-mapa)). Antes de publicar, revisá la lista de
 > [pendientes](#antes-de-publicar) y [`VERIFICAR.md`](VERIFICAR.md).
 
@@ -28,13 +29,13 @@ comunidad.html        Agenda y canales de la comunidad
 contacto.html         Formulario de contacto (arma un correo, no envía datos a ningún servidor)
 404.html              Página no encontrada
 robots.txt · sitemap.xml · .nojekyll
-assets/css/tokens.css Paleta, tipografías, escala tipográfica y movimiento (modo claro y oscuro)
+assets/css/tokens.css Paleta, tipografías, escala tipográfica y movimiento (modo claro, oscuro y zona nocturna)
 assets/css/base.css   Estilos y componentes compartidos
 assets/css/portada.css  Estilos exclusivos de Inicio
 assets/js/tema.js     Tema claro/oscuro (se carga en <head>)
 assets/js/nav.js      Menú desplegable para pantallas angostas
 assets/js/interfaz.js Cabecera, índice con la sección actual, aparición al hacer scroll y carga de la escena 3D
-assets/js/escena/     Escena 3D (módulos ES): escena.js, terreno.js y malla.js
+assets/js/escena/     Escena 3D (módulos ES): escena.js, terreno.js, malla.js, inundacion.js (simulador) y explorador.js (interfaz)
 assets/js/glosario.js Buscador del glosario (ignora tildes y mayúsculas)
 assets/js/{simulador,calculadora,quiz}.js  Elementos del laboratorio
 assets/js/formulario.js  Formularios que arman un correo (mailto:), con validación accesible
@@ -107,7 +108,8 @@ El sitio usa rutas relativas, así que funciona igual en `usuario.github.io/mend
 |---|---|
 | `python3 herramientas/revisar_enlaces.py` | Revisa enlaces internos y anclas, metadatos (title, description, canonical, Open Graph), títulos, `alt` e ids duplicados. Con `--externos` consulta también los enlaces externos y con `--verificar` lista los marcadores pendientes. |
 | `python3 herramientas/cambiar_url.py <url>` | Reemplaza la URL provisoria en las metaetiquetas, `robots.txt` y `sitemap.xml`. Con `--probar` solo muestra qué cambiaría. |
-| `python3 herramientas/contraste.py` | Comprueba el contraste WCAG de cada par de colores en modo claro y oscuro. `--md` imprime la tabla de abajo. |
+| `python3 herramientas/contraste.py` | Comprueba el contraste WCAG de cada par de colores en modo claro, oscuro y en la zona nocturna. `--md` imprime las tablas de abajo. |
+| `node herramientas/probar_inundacion.mjs` | Prueba el simulador de inundación gestionada (`assets/js/escena/inundacion.js`): límite de saltos, roles, cancelaciones, ACK implícito y determinismo. Necesita Node.js 18 o más nuevo. |
 | `python3 herramientas/sincronizar_plantilla.py` | Copia la cabecera y el pie de `index.html` a todas las páginas y marca la página actual en el menú. Usalo cada vez que cambies el menú o el pie. |
 | `python3 herramientas/generar_imagenes.py` | Regenera la imagen Open Graph (1200×630) y el ícono de iOS con Chrome sin interfaz. |
 | `sh herramientas/empaquetar_three.sh` | Regenera `vendor/three/three.min.js` (ver [Escena 3D](#escena-3d)). Necesita Node.js y npm. |
@@ -118,9 +120,9 @@ script de sincronización.
 
 ## Escena 3D
 
-Inicio y la banda de cabecera de las páginas internas muestran una cordillera low poly con una
-malla de nodos: los mensajes saltan de nodo en nodo con límite de saltos, como en el simulador del
-Laboratorio. Es **decorativa** (`aria-hidden`) y no representa nodos reales.
+Inicio y la banda de cabecera de las páginas internas muestran una cordillera low poly, de noche,
+con una malla de nodos ficticios. En las cabeceras es **decorativa** (`aria-hidden`): los mensajes
+saltan solos de nodo en nodo. En Inicio es el explorador interactivo (ver abajo).
 
 - **Cuándo se carga.** `assets/js/interfaz.js` pide `assets/js/escena/escena.js` solo si el
   navegador soporta módulos y WebGL 2, no pediste reducir el movimiento, no está activado el ahorro
@@ -128,17 +130,43 @@ Laboratorio. Es **decorativa** (`aria-hidden`) y no representa nodos reales.
   cargar, a un momento libre y a que el contenedor se vea. No afecta la primera pintura.
 - **Respaldo.** Mientras tanto, y si algo falla, se ve la ilustración SVG (Inicio) o las crestas de
   CSS (cabeceras). El lienzo aparece encima solo cuando el primer cuadro está listo.
-- **El texto siempre sobre el cielo.** La cámara se encuadra midiendo la página: la cumbre más alta
-  queda debajo del último renglón del texto, en cualquier ancho. El puntero y el scroll solo
-  pueden bajar la cordillera, nunca subirla.
+- **Encuadre.** En las cabeceras, la cumbre más alta queda debajo del último renglón del texto. En
+  el explorador, la malla se centra en la zona libre a la derecha del panel (`setViewOffset`) y la
+  cámara se aleja hasta que entra entera, de las cumbres al valle.
 - **Rendimiento.** Una llamada de dibujo por tipo de objeto, sin crear objetos dentro del bucle,
   resolución limitada (2× en computadoras, 1,5× en celulares) y 30 cuadros por segundo en
   celulares y cabeceras. Se pausa fuera de pantalla y con la pestaña oculta. Se destruye si se
   activa la reducción de movimiento o se pierde el contexto WebGL.
-- **Colores.** Se leen de los tokens de `tokens.css` y se actualizan al cambiar el tema.
+- **Colores.** Se leen de los tokens del contenedor. Dentro de la zona nocturna son siempre los de
+  la noche, elijas el tema que elijas.
 - **Convención de código.** Los módulos de `assets/js/escena/` usan JavaScript moderno (`const`,
   funciones flecha, `import`): es la única excepción a la regla ES5 del sitio, porque solo los
   cargan navegadores con módulos y WebGL 2.
+
+### Explorador de la malla
+
+El hero de Inicio funciona como un panel de control: a la izquierda, el título, cifras de Meshtastic
+y la lista de nodos; a la derecha, la escena con los controles («Simulación», límite de saltos de 1
+a 7, enviar al azar, pausa y pantalla completa) y la ficha de telemetría del nodo elegido.
+
+- **La simulación** (`inundacion.js`) sigue la inundación gestionada que explica `meshtastic.html`:
+  límite de saltos, espera según el SNR, cancelación de los CLIENT que escuchan otra
+  retransmisión, roles ROUTER, ROUTER_LATE y CLIENT_MUTE, duplicados y ACK implícito. Es
+  determinista y no tiene dependencias, así que se prueba con `node herramientas/probar_inundacion.mjs`.
+- **La malla** (`malla.js`) ubica 14 nodos ficticios (9 en celulares, 7 en las cabeceras) en el
+  valle, las lomas y las cumbres, con nombre, rol y batería simulada. Hay enlace donde hay línea de
+  vista sobre el terreno; si un nodo queda aislado, se lo une con el enlace más corto.
+- **La interfaz** (`explorador.js`) muestra la lista, la ficha (con lo que le pasó al nodo en el
+  último mensaje) y anuncia el resultado de los mensajes que mandás en una región `aria-live`.
+  Mientras la ficha está abierta, los mensajes automáticos esperan.
+- **Interacción:** arrastrar gira la vista (doble clic la vuelve al inicio); tocar un nodo manda un
+  mensaje desde él. La rueda acerca la vista solo en pantalla completa. En el celular, el gesto
+  vertical sigue desplazando la página.
+- **Accesibilidad:** el lienzo es `aria-hidden`; la lista de nodos (botones) hace todo lo mismo con
+  el teclado, y Esc cierra la ficha. Sin escena, la lista y los controles quedan ocultos y se ve una
+  invitación al simulador del Laboratorio.
+- **Honestidad:** el chip dice «Simulación», los nombres son ficticios y la ficha aclara
+  «Telemetría simulada».
 
 ### Regenerar three.js
 
@@ -207,6 +235,9 @@ El buscador lo encuentra solo, sin tocar el JavaScript.
   coordenadas y frecuencias en tipografía monoespaciada. También hay un grano de papel muy sutil.
   En cada página interna, la banda de cabecera muestra el cielo y la cordillera, y las páginas de
   la ruta suman una mini ruta con el paso actual.
+- **Zona nocturna:** el explorador de Inicio, su cabecera y las bandas de las páginas internas son
+  siempre de noche, como un panel de control (paneles de vidrio, chips y datos en monoespaciada).
+  Usan su propio bloque de tokens (`.nocturno` en `tokens.css`), que no depende del tema elegido.
 - **Accesibilidad:**
   - Enlace «Saltar al contenido», foco visible, menú con `aria-expanded` y cierre con Esc.
   - Un solo `h1` por página y títulos sin saltos de nivel.
@@ -219,7 +250,7 @@ El buscador lo encuentra solo, sin tocar el JavaScript.
   el repositorio. El sitio no hace pedidos a otros servidores.
 
 <details>
-<summary><strong>Tabla de contraste (WCAG 2.x, generada con <code>contraste.py --md</code>)</strong></summary>
+<summary><strong>Tablas de contraste (WCAG 2.x, generadas con <code>contraste.py --md</code>)</strong></summary>
 
 | Texto / elemento | Fondo | Uso | Claro | Oscuro | Mínimo |
 |---|---|---|---|---|---|
@@ -273,6 +304,97 @@ El buscador lo encuentra solo, sin tocar el JavaScript.
 | `--foco` | `--superficie` | anillo de foco | 6.44:1 ✅ | 11.25:1 ✅ | 3:1 |
 | `--foco` | `--superficie-2` | anillo de foco | 5.30:1 ✅ | 9.91:1 ✅ | 3:1 |
 
+| Texto / elemento | Fondo | Uso | Zona nocturna | Mínimo |
+|---|---|---|---|---|
+| `--texto` | `--fondo` | texto | 17.07:1 ✅ | 4.5:1 |
+| `--texto` | `--superficie` | texto | 15.69:1 ✅ | 4.5:1 |
+| `--texto` | `--superficie-2` | texto | 13.95:1 ✅ | 4.5:1 |
+| `--texto` | `--cielo-alto` | texto | 17.68:1 ✅ | 4.5:1 |
+| `--texto` | `--vino-tenue` | texto | 14.36:1 ✅ | 4.5:1 |
+| `--texto` | `--cielo-bajo` | texto | 16.33:1 ✅ | 4.5:1 |
+| `--texto-suave` | `--fondo` | texto | 9.59:1 ✅ | 4.5:1 |
+| `--texto-suave` | `--superficie` | texto | 8.81:1 ✅ | 4.5:1 |
+| `--texto-suave` | `--superficie-2` | texto | 7.84:1 ✅ | 4.5:1 |
+| `--texto-suave` | `--cielo-alto` | texto | 9.93:1 ✅ | 4.5:1 |
+| `--texto-suave` | `--vino-tenue` | texto | 8.06:1 ✅ | 4.5:1 |
+| `--texto-suave` | `--cielo-bajo` | texto | 9.17:1 ✅ | 4.5:1 |
+| `--vino` | `--fondo` | texto | 10.31:1 ✅ | 4.5:1 |
+| `--vino` | `--superficie` | texto | 9.47:1 ✅ | 4.5:1 |
+| `--vino` | `--superficie-2` | texto | 8.42:1 ✅ | 4.5:1 |
+| `--vino` | `--cielo-alto` | texto | 10.68:1 ✅ | 4.5:1 |
+| `--vino` | `--vino-tenue` | texto | 8.67:1 ✅ | 4.5:1 |
+| `--vino` | `--cielo-bajo` | texto | 9.86:1 ✅ | 4.5:1 |
+| `--vino-hover` | `--fondo` | texto | 13.09:1 ✅ | 4.5:1 |
+| `--vino-hover` | `--superficie` | texto | 12.03:1 ✅ | 4.5:1 |
+| `--vino-hover` | `--superficie-2` | texto | 10.70:1 ✅ | 4.5:1 |
+| `--vino-hover` | `--cielo-alto` | texto | 13.56:1 ✅ | 4.5:1 |
+| `--vino-hover` | `--vino-tenue` | texto | 11.01:1 ✅ | 4.5:1 |
+| `--vino-hover` | `--cielo-bajo` | texto | 12.52:1 ✅ | 4.5:1 |
+| `--ocre` | `--fondo` | texto | 10.65:1 ✅ | 4.5:1 |
+| `--ocre` | `--superficie` | texto | 9.79:1 ✅ | 4.5:1 |
+| `--ocre` | `--superficie-2` | texto | 8.71:1 ✅ | 4.5:1 |
+| `--ocre` | `--cielo-alto` | texto | 11.03:1 ✅ | 4.5:1 |
+| `--ocre` | `--vino-tenue` | texto | 8.96:1 ✅ | 4.5:1 |
+| `--ocre` | `--cielo-bajo` | texto | 10.19:1 ✅ | 4.5:1 |
+| `--verde` | `--fondo` | texto | 10.95:1 ✅ | 4.5:1 |
+| `--verde` | `--superficie` | texto | 10.06:1 ✅ | 4.5:1 |
+| `--verde` | `--superficie-2` | texto | 8.95:1 ✅ | 4.5:1 |
+| `--verde` | `--cielo-alto` | texto | 11.34:1 ✅ | 4.5:1 |
+| `--verde` | `--vino-tenue` | texto | 9.21:1 ✅ | 4.5:1 |
+| `--verde` | `--cielo-bajo` | texto | 10.47:1 ✅ | 4.5:1 |
+| `--azul` | `--fondo` | texto | 10.55:1 ✅ | 4.5:1 |
+| `--azul` | `--superficie` | texto | 9.69:1 ✅ | 4.5:1 |
+| `--azul` | `--superficie-2` | texto | 8.62:1 ✅ | 4.5:1 |
+| `--azul` | `--cielo-alto` | texto | 10.92:1 ✅ | 4.5:1 |
+| `--azul` | `--vino-tenue` | texto | 8.87:1 ✅ | 4.5:1 |
+| `--azul` | `--cielo-bajo` | texto | 10.09:1 ✅ | 4.5:1 |
+| `--senal` | `--fondo` | texto | 12.12:1 ✅ | 4.5:1 |
+| `--senal` | `--superficie` | texto | 11.14:1 ✅ | 4.5:1 |
+| `--senal` | `--superficie-2` | texto | 9.91:1 ✅ | 4.5:1 |
+| `--senal` | `--cielo-alto` | texto | 12.55:1 ✅ | 4.5:1 |
+| `--senal` | `--vino-tenue` | texto | 10.19:1 ✅ | 4.5:1 |
+| `--senal` | `--cielo-bajo` | texto | 11.59:1 ✅ | 4.5:1 |
+| `--rol-router` | `--fondo` | texto | 10.65:1 ✅ | 4.5:1 |
+| `--rol-router` | `--superficie` | texto | 9.79:1 ✅ | 4.5:1 |
+| `--rol-router` | `--superficie-2` | texto | 8.71:1 ✅ | 4.5:1 |
+| `--rol-router` | `--cielo-alto` | texto | 11.03:1 ✅ | 4.5:1 |
+| `--rol-router` | `--vino-tenue` | texto | 8.96:1 ✅ | 4.5:1 |
+| `--rol-router` | `--cielo-bajo` | texto | 10.19:1 ✅ | 4.5:1 |
+| `--rol-router-late` | `--fondo` | texto | 10.06:1 ✅ | 4.5:1 |
+| `--rol-router-late` | `--superficie` | texto | 9.24:1 ✅ | 4.5:1 |
+| `--rol-router-late` | `--superficie-2` | texto | 8.22:1 ✅ | 4.5:1 |
+| `--rol-router-late` | `--cielo-alto` | texto | 10.42:1 ✅ | 4.5:1 |
+| `--rol-router-late` | `--vino-tenue` | texto | 8.46:1 ✅ | 4.5:1 |
+| `--rol-router-late` | `--cielo-bajo` | texto | 9.62:1 ✅ | 4.5:1 |
+| `--rol-client` | `--fondo` | texto | 12.12:1 ✅ | 4.5:1 |
+| `--rol-client` | `--superficie` | texto | 11.14:1 ✅ | 4.5:1 |
+| `--rol-client` | `--superficie-2` | texto | 9.91:1 ✅ | 4.5:1 |
+| `--rol-client` | `--cielo-alto` | texto | 12.55:1 ✅ | 4.5:1 |
+| `--rol-client` | `--vino-tenue` | texto | 10.19:1 ✅ | 4.5:1 |
+| `--rol-client` | `--cielo-bajo` | texto | 11.59:1 ✅ | 4.5:1 |
+| `--rol-client-mute` | `--fondo` | texto | 10.55:1 ✅ | 4.5:1 |
+| `--rol-client-mute` | `--superficie` | texto | 9.69:1 ✅ | 4.5:1 |
+| `--rol-client-mute` | `--superficie-2` | texto | 8.62:1 ✅ | 4.5:1 |
+| `--rol-client-mute` | `--cielo-alto` | texto | 10.92:1 ✅ | 4.5:1 |
+| `--rol-client-mute` | `--vino-tenue` | texto | 8.87:1 ✅ | 4.5:1 |
+| `--rol-client-mute` | `--cielo-bajo` | texto | 10.09:1 ✅ | 4.5:1 |
+| `--sobre-vino` | `--vino` | botón primario | 9.46:1 ✅ | 4.5:1 |
+| `--sobre-vino` | `--vino-hover` | botón primario (hover) | 12.01:1 ✅ | 4.5:1 |
+| `--sobre-ocre` | `--ocre-fondo` | marcador [verificar] | 9.10:1 ✅ | 4.5:1 |
+| `--borde` | `--fondo` | borde de control | 4.75:1 ✅ | 3:1 |
+| `--borde` | `--superficie` | borde de control | 4.36:1 ✅ | 3:1 |
+| `--borde` | `--superficie-2` | borde de control | 3.88:1 ✅ | 3:1 |
+| `--borde` | `--vino-tenue` | borde de control | 3.99:1 ✅ | 3:1 |
+| `--foco` | `--fondo` | anillo de foco | 13.76:1 ✅ | 3:1 |
+| `--foco` | `--superficie` | anillo de foco | 12.65:1 ✅ | 3:1 |
+| `--foco` | `--superficie-2` | anillo de foco | 11.25:1 ✅ | 3:1 |
+| `--sobre-senal` | `--senal` | chip «Simulación» | 10.60:1 ✅ | 4.5:1 |
+| `--borde` | `--cielo-bajo` | borde de control | 4.54:1 ✅ | 3:1 |
+| `--foco` | `--cielo-bajo` | anillo de foco | 13.17:1 ✅ | 3:1 |
+| `--nodo` | `--cielo-bajo` | nodo de la escena | 11.59:1 ✅ | 3:1 |
+| `--pulso` | `--cielo-bajo` | mensaje en vuelo | 11.93:1 ✅ | 3:1 |
+| `--enlace-radio` | `--cielo-bajo` | enlace de radio | 7.36:1 ✅ | 3:1 |
+
 </details>
 
 ## Créditos y licencias
@@ -283,6 +405,10 @@ El buscador lo encuentra solo, sin tocar el JavaScript.
 - **three.js** 0.186.1 (MIT, © three.js authors), en un subconjunto empaquetado en `vendor/three/`.
 - **Escena 3D:** las prácticas de three.js r186 siguen las skills de
   [cloudai-x/threejs-skills](https://github.com/cloudai-x/threejs-skills) (MIT).
+- **Contenido de Inicio:** las características y el funcionamiento de la malla se basan en la
+  [documentación oficial de Meshtastic](https://meshtastic.org/docs/introduction/); los pasos para
+  conectarse y la comparación con MeshCore y Reticulum toman ideas de la comunidad
+  [MeshArg](https://mesharg.com.ar/). Los textos son propios.
 - **Marcas:** LoRa® es una marca registrada de Semtech Corporation. Meshtastic® es una marca registrada de Meshtastic LLC. Los componentes de software de
   Meshtastic se publican bajo diversas licencias; consultá GitHub para más detalles. No se ofrece
   ninguna garantía: el uso es bajo tu propio riesgo. Este sitio no está afiliado ni respaldado por el

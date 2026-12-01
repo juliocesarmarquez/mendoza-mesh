@@ -231,7 +231,82 @@
       </div>
     </section>
 
-    <!-- 3. ¿Para quién es? -->
+    <!-- 3. Características clave -->
+    <section class="seccion seccion--alterna" aria-labelledby="titulo-caracteristicas">
+      <div class="contenedor">
+        <div class="seccion__encabezado">
+          <p class="antetitulo">Por qué funciona</p>
+          <h2 id="titulo-caracteristicas">Una red que no depende de nadie más</h2>
+          <p>Lo que hace distinta a una malla Meshtastic, según la <a href="https://meshtastic.org/docs/introduction/">documentación oficial</a> <span class="nota">(en inglés)</span>.</p>
+        </div>
+        <ul class="rejilla lista-limpia caracteristicas">
+          <li class="tarjeta">
+            <svg class="tarjeta__icono" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="17" r="1.6"/><circle cx="19" cy="7" r="1.6"/><path d="M6.5 16 17.5 8"/><path d="M8 19.5a9 9 0 0 1 0-5M3 12.5a9 9 0 0 1 4-4M16 4.5a9 9 0 0 1 0 5M21 11.5a9 9 0 0 1-4 4"/></g></svg>
+            <p class="tarjeta__dato">récord: 331 km</p>
+            <h3>Largo alcance</h3>
+            <p>Con línea de vista, un enlace LoRa cubre kilómetros. El récord que registra la documentación oficial es de 331&nbsp;km.</p>
+            <a class="tarjeta__enlace" href="lora.html#velocidad-alcance-consumo">Cómo llega tan lejos</a>
+          </li>
+          <li class="tarjeta">
+            <svg class="tarjeta__icono" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2"/><circle cx="5" cy="17" r="2"/><circle cx="19" cy="17" r="2"/><path d="M11 6.8 6 15.2M13 6.8l5 8.4M7 17h10"/></g></svg>
+            <p class="tarjeta__dato">sin internet · sin celular</p>
+            <h3>Sin infraestructura</h3>
+            <p>No necesita antenas de celular, wifi ni internet. Tampoco hay un servidor central: cada nodo es parte de la red.</p>
+            <a class="tarjeta__enlace" href="meshtastic.html#idea-simple">La idea de la malla</a>
+          </li>
+          <li class="tarjeta">
+            <svg class="tarjeta__icono" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><path d="M12 14.5v2.5"/></g></svg>
+            <p class="tarjeta__dato">AES de 128 o 256 bits</p>
+            <h3>Canales cifrados</h3>
+            <p>Cada canal tiene su clave. Ojo: el canal predeterminado es público y cualquiera puede leerlo; para un grupo privado, se arma un canal propio.</p>
+            <a class="tarjeta__enlace" href="meshtastic.html#canales">Canales y cifrado</a>
+          </li>
+          <li class="tarjeta">
+            <svg class="tarjeta__icono" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7.5" width="16" height="9" rx="2"/><path d="M21 10.5v3"/><path d="M10.5 9.5 8 12.5h4l-2.5 3"/></g></svg>
+            <p class="tarjeta__dato">batería o panel solar</p>
+            <h3>Bajo consumo</h3>
+            <p>LoRa gasta muy poca energía: un nodo funciona con batería, y los que quedan fijos en un cerro pueden alimentarse con un panel solar.</p>
+            <a class="tarjeta__enlace" href="equipos.html">Placas y accesorios</a>
+          </li>
+          <li class="tarjeta">
+            <svg class="tarjeta__icono" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="4.5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19.5" cy="12" r="1.6"/><path d="M6.5 10.5c1.5-2 3.5-2 5.5-.2M14 10.5c1.5-2 3.5-2 5.5-.2"/></g></svg>
+            <p class="tarjeta__dato">hasta 7 saltos</p>
+            <h3>Retransmite sola</h3>
+            <p>Los nodos retransmiten mensajes aunque no tengan un celular conectado. El celular, la web o la computadora se usan para escribir y leer.</p>
+            <a class="tarjeta__enlace" href="meshtastic.html#retransmision">Retransmisión y saltos</a>
+          </li>
+          <li class="tarjeta">
+            <svg class="tarjeta__icono" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 7 3.5 12l5 5M15.5 7l5 5-5 5M13.5 5l-3 14"/></g></svg>
+            <p class="tarjeta__dato">firmware GPL-3.0</p>
+            <h3>Libre y sin trámites</h3>
+            <p>El firmware es de código abierto y, en Argentina, la banda de 915–928&nbsp;MHz es de uso compartido sin autorización.</p>
+            <a class="tarjeta__enlace" href="lora.html#bandas">Bandas sin licencia</a>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 4. Ruta: de cero a la malla -->
+    <section class="seccion" aria-labelledby="titulo-ruta">
+      <div class="contenedor">
+        <div class="seccion__encabezado">
+          <p class="antetitulo">Por dónde empezar</p>
+          <h2 id="titulo-ruta">De cero a la malla en 5 pasos</h2>
+          <p>Primero entendés cómo funciona y después te conectás. Los pasos para conectarte siguen el resumen de la comunidad <a href="https://mesharg.com.ar/">MeshArg</a>: conseguir un nodo, instalar el firmware, configurarlo y sumarte a la malla.</p>
+        </div>
+        <div class="ruta-grupos" aria-hidden="true"><span>Entender</span><span>Conectarte</span></div>
+        <ol class="ruta">
+          <li><a href="lora.html">Entendé LoRa</a><p>Cómo una radio chiquita llega tan lejos con tan poca energía.</p></li>
+          <li><a href="meshtastic.html">Conocé la malla</a><p>Nodos, saltos, roles y canales cifrados.</p></li>
+          <li><a href="equipos.html">Conseguí tu nodo</a><p>Elegí una placa y una antena entre las que usa la comunidad.</p></li>
+          <li><a href="configurar.html">Instalá el firmware y configuralo</a><p>Región, preset y nombre, en seis pasos y con los errores más comunes.</p></li>
+          <li><a href="comunidad.html">Sumate a la malla</a><p>Conocé a la comunidad y <a href="contacto.html?motivo=nodo">contanos dónde está tu nodo</a>.</p></li>
+        </ol>
+        <p class="ruta-nota">¿Preferís aprender jugando? Probá el <a href="laboratorio.html">Laboratorio</a> con el simulador de malla y la calculadora de alcance. Si una palabra no se entiende, buscala en el <a href="glosario.html">Glosario</a>.</p>
+      </div>
+    </section>
+
+    <!-- 5. ¿Para quién es? -->
     <section class="seccion seccion--alterna" aria-labelledby="titulo-para-quien">
       <div class="contenedor">
         <div class="seccion__encabezado">
@@ -262,27 +337,8 @@
       </div>
     </section>
 
-    <!-- 4. Ruta de aprendizaje -->
-    <section class="seccion" aria-labelledby="titulo-ruta">
-      <div class="contenedor">
-        <div class="seccion__encabezado">
-          <p class="antetitulo">Por dónde empezar</p>
-          <h2 id="titulo-ruta">Tu ruta en 5 pasos</h2>
-          <p>Seguí los hitos en orden, como en un sendero. Cada página empieza simple y después suma el detalle técnico.</p>
-        </div>
-        <ol class="ruta">
-          <li><a href="lora.html">Entendé LoRa</a><p>Cómo una radio chiquita llega tan lejos con tan poca energía.</p></li>
-          <li><a href="meshtastic.html">Conocé la malla</a><p>Nodos, saltos, roles y canales cifrados.</p></li>
-          <li><a href="equipos.html">Elegí tu equipo</a><p>Placas, antenas y accesorios que usa la comunidad.</p></li>
-          <li><a href="configurar.html">Configurá tu nodo</a><p>Seis pasos, con los errores más comunes.</p></li>
-          <li><a href="comunidad.html">Sumate a la red</a><p>Conocé a la comunidad y <a href="contacto.html?motivo=nodo">contanos dónde está tu nodo</a>.</p></li>
-        </ol>
-        <p class="ruta-nota">¿Preferís aprender jugando? Probá el <a href="laboratorio.html">Laboratorio</a> con el simulador de malla y la calculadora de alcance. Si una palabra no se entiende, buscala en el <a href="glosario.html">Glosario</a>.</p>
-      </div>
-    </section>
-
-    <!-- 5. Usos -->
-    <section class="seccion seccion--alterna" aria-labelledby="titulo-usos">
+    <!-- 6. Usos -->
+    <section class="seccion" aria-labelledby="titulo-usos">
       <div class="contenedor">
         <div class="seccion__encabezado">
           <p class="antetitulo">Para qué sirve</p>
@@ -317,6 +373,50 @@
       </div>
     </section>
 
+    <!-- 7. Otras mallas sobre LoRa -->
+    <section class="seccion seccion--alterna" aria-labelledby="titulo-redes">
+      <div class="contenedor">
+        <div class="seccion__encabezado">
+          <p class="antetitulo">No es la única</p>
+          <h2 id="titulo-redes">Meshtastic, MeshCore y Reticulum</h2>
+          <p>Hay más de una red en malla sobre radios LoRa. Son proyectos distintos, cada uno con su propio protocolo: un equipo con el firmware de una no se entiende directamente con los de otra. Este sitio se enfoca en Meshtastic, la más difundida en Argentina según la comunidad MeshArg.</p>
+        </div>
+        <ul class="rejilla lista-limpia redes">
+          <li class="tarjeta red red--principal">
+            <p class="red__etiqueta">La de este sitio</p>
+            <h3>Meshtastic®</h3>
+            <dl class="red__datos">
+              <div><dt>Cómo enruta</dt><dd>Inundación gestionada: cualquier nodo puede retransmitir, con un límite de saltos.</dd></div>
+              <div><dt>Equipos</dt><dd>Un mismo firmware con roles (CLIENT, ROUTER y otros).</dd></div>
+              <div><dt>Para usarla</dt><dd>Los nodos retransmiten solos; para escribir, la app del celular, el cliente web o la computadora.</dd></div>
+              <div><dt>Licencia</dt><dd>Firmware libre, GPL-3.0.</dd></div>
+            </dl>
+            <a class="tarjeta__enlace" href="meshtastic.html">Meshtastic y la malla</a>
+          </li>
+          <li class="tarjeta red">
+            <h3>MeshCore</h3>
+            <dl class="red__datos">
+              <div><dt>Cómo enruta</dt><dd>Un protocolo liviano de enrutamiento híbrido, en varios saltos.</dd></div>
+              <div><dt>Equipos</dt><dd>Un firmware por función: Companion (el equipo personal, que no retransmite), Repeater y Room Server.</dd></div>
+              <div><dt>Para usarla</dt><dd>El Companion se maneja con una app o un cliente, por Bluetooth, USB o wifi.</dd></div>
+              <div><dt>Licencia</dt><dd>Firmware MIT. <span class="verificar">[verificar: licencia de la app oficial]</span></dd></div>
+            </dl>
+            <a class="tarjeta__enlace" href="https://github.com/meshcore-dev/MeshCore">MeshCore en GitHub <span class="nota">(en inglés)</span></a>
+          </li>
+          <li class="tarjeta red">
+            <h3>Reticulum</h3>
+            <dl class="red__datos">
+              <div><dt>Cómo enruta</dt><dd>Una pila de red completa, basada en criptografía, para redes locales y de área amplia.</dd></div>
+              <div><dt>Equipos</dt><dd>LoRa con RNode, radio por paquetes, wifi, Ethernet o internet, todo en la misma red.</dd></div>
+              <div><dt>Para usarla</dt><dd>Apps como Sideband, Nomad Network o MeshChatX.</dd></div>
+              <div><dt>Licencia</dt><dd>Licencia propia (Reticulum License): parecida a la MIT, con restricciones de uso.</dd></div>
+            </dl>
+            <a class="tarjeta__enlace" href="https://reticulum.network/">Sitio de Reticulum <span class="nota">(en inglés)</span></a>
+          </li>
+        </ul>
+      </div>
+    </section>
+
     <!-- Llamada a la acción -->
     <section class="banda" aria-labelledby="titulo-banda">
       <div class="contenedor banda__fila">
@@ -338,6 +438,9 @@
             <li><span><a href="https://meshtastic.org/docs/introduction/">Introducción oficial: qué es Meshtastic y cómo funciona</a> <span class="nota">(en inglés)</span></span></li>
             <li><span><a href="https://meshtastic.org/docs/getting-started/">Primeros pasos en la documentación oficial</a> <span class="nota">(en inglés)</span></span></li>
             <li><span><a href="https://github.com/meshtastic">Código fuente de Meshtastic en GitHub</a> <span class="nota">(en inglés)</span></span></li>
+            <li><span><a href="https://mesharg.com.ar/">MeshArg, la comunidad Meshtastic de Argentina</a></span></li>
+            <li><span><a href="https://github.com/meshcore-dev/MeshCore">MeshCore en GitHub</a> <span class="nota">(en inglés)</span></span></li>
+            <li><span><a href="https://reticulum.network/">Reticulum, la pila de red criptográfica</a> <span class="nota">(en inglés)</span></span></li>
             <li><span><a href="https://www.semtech.com/lora">LoRa en el sitio de Semtech, la empresa que desarrolló la tecnología</a> <span class="nota">(en inglés)</span></span></li>
           </ul>
         </div>
