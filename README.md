@@ -150,6 +150,12 @@ mensajes saltan solos de nodo en nodo. En Inicio es el explorador interactivo (v
   resolución limitada (2× en computadoras, 1,5× en celulares) y 30 cuadros por segundo en
   celulares y cabeceras. En celulares y cabeceras el ruido de los shaders tiene menos octavas. Se pausa fuera de pantalla y con la pestaña oculta. Se destruye si se
   activa la reducción de movimiento o se pierde el contexto WebGL.
+- **Calidad que se ajusta sola.** Si el WebGL es por software (sin placa de video), la escena no
+  arranca y queda el respaldo. Si no, se mide la mediana del tiempo entre cuadros: cuando pasa 1,5
+  veces la meta, la resolución del lienzo baja de a un escalón (unos ×0,75 cada vez, hasta tres, nunca por
+  debajo de 0,5 píxeles por píxel CSS). Si
+  bajarla no mejora nada, vuelve atrás y la portada pasa a 30 cuadros por segundo. Si igual va a
+  menos de 12 cuadros por segundo (o es una cabecera lenta), la escena se apaga y queda el respaldo.
 - **Colores.** Se leen de los tokens del contenedor. Dentro de la zona nocturna son siempre los de
   la noche, elijas el tema que elijas.
 - **Convención de código.** Los módulos de `assets/js/escena/` usan JavaScript moderno (`const`,

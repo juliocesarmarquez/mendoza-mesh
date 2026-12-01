@@ -60,6 +60,18 @@ function leerColores(contenedor) {
   };
 }
 
+// No todos los navegadores avisan cuando el contexto es por software (con
+// failIfMajorPerformanceCaveat): por las dudas se mira el nombre del renderizador.
+// Chrome y Safari lo esconden tras «WebKit WebGL» y lo dan con la extensión.
+function porSoftware(gl) {
+  let nombre = gl.getParameter(gl.RENDERER) || "";
+  if (/^WebKit/i.test(nombre)) {
+    const ext = gl.getExtension("WEBGL_debug_renderer_info");
+    if (ext) nombre = gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || "";
+  }
+  return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(nombre);
+}
+
 function temaOscuro(contenedor) {
   if (contenedor.closest(".nocturno, .banda-pagina")) return true;
   const tema = window.MendozaMesh && window.MendozaMesh.tema;
@@ -79,21 +91,24 @@ async function iniciar(contenedor) {
   lienzo.setAttribute("aria-hidden", "true");
   contenedor.appendChild(lienzo);
 
-  // Se pide el contexto WebGL 2 antes de crear el renderer: si no hay, se sale
-  // en silencio y queda la ilustración de respaldo.
+  // Se pide el contexto WebGL 2 antes de crear el renderer: si no hay, o si
+  // solo hay uno por software (sin placa de video, trabaría toda la página),
+  // se sale en silencio y queda la ilustración de respaldo.
   const atributos = {
     alpha: true, // mientras arranca se ve el respaldo; después el cielo lo dibuja la escena
     antialias: (window.devicePixelRatio || 1) < 2,
     powerPreference: "low-power",
+    failIfMajorPerformanceCaveat: true,
     depth: true,
     stencil: false,
     premultipliedAlpha: true,
     preserveDrawingBuffer: false,
   };
   const contexto = lienzo.getContext("webgl2", atributos);
-  if (!contexto) {
+  if (!contexto || porSoftware(contexto)) {
+    if (contexto) contexto.getExtension("WEBGL_lose_context")?.loseContext();
     lienzo.remove();
-    throw new Error("WebGL 2 no está disponible");
+    throw new Error("WebGL 2 no está disponible (o solo por software)");
   }
   const renderer = new THREE.WebGLRenderer({ canvas: lienzo, context: contexto, ...atributos });
   await ceder();
@@ -449,6 +464,8 @@ async function iniciar(contenedor) {
     alto = h;
     renderer.setSize(w, h, false);
     medirFundido();
+    calidad.antes = 0; // con otro tamaño, la prueba en curso ya no compara bien
+    reiniciarMedicion();
     encuadrar();
     if (Math.abs(zona.w / alto / zonaMalla - 1) > 0.2) {
       construirMalla();
@@ -611,17 +628,87 @@ async function iniciar(contenedor) {
   // --- Bucle ------------------------------------------------------------------------
   const timer = new THREE.Timer();
   timer.connect(document); // congela el tiempo mientras la pestaña está oculta
-  const paso = 1 / cfg.fps;
+  let paso = 1 / cfg.fps;
   let acumulado = 0;
   let tiempo = 0;      // tiempo de la escena (cámara)
   let tiempoSim = 0;   // tiempo de la simulación (se detiene con la pausa)
 
   const _mira0 = new THREE.Vector3();
 
+  // --- Calidad que se ajusta sola ----------------------------------------------------
+  // Se mide la mediana del tiempo entre cuadros. Si pasa 1,5 veces la meta, se
+  // baja la resolución del lienzo un escalón (todos de una, si va a menos de 12
+  // cuadros por segundo). Si al bajar no mejora, el freno es otro (por ejemplo, el
+  // ahorro de energía limita los cuadros): se vuelve atrás y no se prueba más.
+  // Cuando la resolución ya no ayuda y sigue lenta, se alivia (ver aliviar()).
+  const ESCALONES = [1, 0.75, 0.56, 0.42].map((f) => f * pixeles).filter((p, i) => i === 0 || p >= 0.5);
+  const MUY_LENTO = 1000 / 12;
+  const calidad = { escalon: 0, previo: 0, desde: 0, antes: 0, anterior: 0, activa: true, muestras: [] };
+  function reiniciarMedicion() {
+    calidad.muestras.length = 0;
+    calidad.previo = 0;
+    calidad.desde = 0;
+  }
+  function ponerPixeles(p) {
+    renderer.setPixelRatio(p);
+    renderer.setSize(ancho, alto, false);
+    estrellas.material.uniforms.uPx.value = p;
+    if (luces) luces.material.uniforms.uPx.value = p;
+    medirFundido();
+    reiniciarMedicion();
+  }
+  function medirCuadro() {
+    if (!calidad.activa) return;
+    const ahora = performance.now();
+    if (!calidad.desde) calidad.desde = ahora + 600; // deja pasar el arranque
+    if (ahora < calidad.desde) return;
+    if (calidad.previo) calidad.muestras.push(ahora - calidad.previo);
+    calidad.previo = ahora;
+    const n = calidad.muestras.length;
+    if (n < 40 && !(n >= 3 && ahora - calidad.desde > 2000)) return;
+    const mediana = calidad.muestras.sort((a, b) => a - b)[n >> 1];
+    reiniciarMedicion();
+    revisarCalidad(mediana);
+  }
+  function revisarCalidad(mediana) {
+    const lenta = mediana > paso * 1000 * 1.5;
+    if (calidad.antes) {
+      // El escalón anterior era una prueba: si no mejoró, no era la resolución.
+      const mejoro = mediana < calidad.antes * 0.9;
+      calidad.antes = 0;
+      if (!mejoro) {
+        calidad.escalon = calidad.anterior;
+        ponerPixeles(ESCALONES[calidad.escalon]);
+        calidad.activa = false;
+        if (lenta) aliviar(mediana);
+        return;
+      }
+    }
+    if (!lenta) return;
+    if (calidad.escalon < ESCALONES.length - 1) {
+      calidad.anterior = calidad.escalon;
+      calidad.escalon = mediana > MUY_LENTO ? ESCALONES.length - 1 : calidad.escalon + 1;
+      calidad.antes = mediana;
+      ponerPixeles(ESCALONES[calidad.escalon]);
+    } else {
+      aliviar(mediana);
+    }
+  }
+  // Cuando bajar la resolución ya no ayuda: menos cuadros por segundo en la
+  // portada; si igual va muy lenta (o es una cabecera, que es solo decorativa),
+  // la escena se apaga y queda la ilustración.
+  function aliviar(mediana) {
+    if (mediana > MUY_LENTO || !interactivo) destruir();
+    else if (paso < 1 / 30) paso = 1 / 30;
+    else calidad.activa = false;
+  }
+
   function animar() {
     timer.update();
     acumulado += Math.min(timer.getDelta(), 0.1);
     if (acumulado < paso * 0.9) return; // limita los cuadros por segundo en equipos modestos
+    medirCuadro();
+    if (destruida) return;
     const dt = Math.min(acumulado, 0.1);
     acumulado = 0;
     tiempo += dt;
@@ -666,6 +753,7 @@ async function iniciar(contenedor) {
     const debe = visible && !document.hidden && !destruida;
     if (debe === enMarcha) return;
     enMarcha = debe;
+    if (debe) reiniciarMedicion(); // la pausa no cuenta como un cuadro lento
     renderer.setAnimationLoop(debe ? animar : null);
   }
   const observadorVista = new IntersectionObserver((entradas) => {
