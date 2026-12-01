@@ -9,7 +9,7 @@ import { simularInundacion, aleatorio, TIEMPOS } from "./inundacion.js";
 const ADITIVA = 2;            // THREE.AdditiveBlending (constante de three.js)
 const ESPACIO_PUNTOS = 1.1;   // distancia entre los puntos que fluyen por un enlace
 const MAX_COMETAS = 72;       // mensajes en vuelo a la vez
-const ESTELA = 6;             // puntos de la estela de cada mensaje
+const ESTELA = 10;            // puntos de la estela de cada mensaje
 const MAX_ONDAS = 16;         // ondas de transmisión a la vez
 const SEGMENTOS_ARCO = 10;    // tramos con que se dibuja cada enlace
 const PERSISTENCIA = 3.2;     // segundos que se ve el resultado de un mensaje
@@ -21,22 +21,26 @@ const NOMBRES = {
   cumbres: [["Cumbre Norte", "CMBN"], ["Pico Nevado", "PCNV"], ["Filo Alto", "FLAL"], ["Portezuelo", "PRTZ"], ["Cumbre Sur", "CMBS"], ["Cerro Solitario", "CRSL"]],
 };
 
-// Textura redonda y suave para halos, mensajes y puntos de los enlaces.
-function texturaPunto() {
-  const lado = 64;
+// Texturas radiales dibujadas en un canvas: [posición, opacidad] de 0 (centro) a 1 (borde).
+function texturaRadial(paradas, lado = 64) {
   const lienzo = document.createElement("canvas");
   lienzo.width = lienzo.height = lado;
   const ctx = lienzo.getContext("2d");
   const g = ctx.createRadialGradient(lado / 2, lado / 2, 0, lado / 2, lado / 2, lado / 2);
-  g.addColorStop(0, "rgba(255,255,255,1)");
-  g.addColorStop(0.35, "rgba(255,255,255,0.75)");
-  g.addColorStop(1, "rgba(255,255,255,0)");
+  for (const [pos, a] of paradas) g.addColorStop(pos, `rgba(255,255,255,${a})`);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, lado, lado);
   const textura = new THREE.CanvasTexture(lienzo);
   textura.colorSpace = THREE.SRGBColorSpace;
   return textura;
 }
+// Brillo suave, casi gaussiano: halos, mensajes y puntos de los enlaces.
+const texturaPunto = () => texturaRadial([[0, 1], [0.18, 0.62], [0.42, 0.22], [0.7, 0.05], [1, 0]]);
+// Núcleo del nodo: un disco con el borde difuso (sin serrucho).
+const texturaNucleo = () => texturaRadial([[0, 1], [0.55, 1], [0.72, 0.85], [0.84, 0.25], [1, 0]]);
+// Anillo fino y difuso (selección, puntero y ondas de radio); su radio es 0.86.
+const RADIO_ANILLO = 0.86;
+const texturaAnillo = () => texturaRadial([[0, 0], [0.72, 0], [0.86, 1], [0.97, 0], [1, 0]], 128);
 
 // Busca el punto más alto cerca de (x, z): los nodos de cumbre van en las cimas.
 function cumbreCerca(x, z, radio) {
@@ -160,11 +164,12 @@ export function crearMalla(cfg, mitadAncho, camara, avisar = () => {}) {
   const textura = texturaPunto();
   const auxiliar = new THREE.Object3D();
 
-  // Nodos: un núcleo nítido y un halo que brilla (los dos miran siempre a la cámara)
-  const matNucleo = new THREE.MeshBasicMaterial();
+  // Nodos: un núcleo de borde difuso y un halo que brilla (los dos miran siempre a la cámara)
+  const plano = new THREE.PlaneGeometry(2, 2);
+  const matNucleo = new THREE.MeshBasicMaterial({ map: texturaNucleo(), transparent: true, depthWrite: false });
   const matHaloNodo = new THREE.MeshBasicMaterial({ map: textura, transparent: true, depthWrite: false, blending: ADITIVA });
-  const instNucleos = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 20), matNucleo, nodos.length);
-  const instHalos = new THREE.InstancedMesh(new THREE.PlaneGeometry(2, 2), matHaloNodo, nodos.length);
+  const instNucleos = new THREE.InstancedMesh(plano, matNucleo, nodos.length);
+  const instHalos = new THREE.InstancedMesh(plano, matHaloNodo, nodos.length);
   instHalos.renderOrder = 2;
   instNucleos.renderOrder = 3;
   instNucleos.frustumCulled = instHalos.frustumCulled = false;
@@ -175,7 +180,7 @@ export function crearMalla(cfg, mitadAncho, camara, avisar = () => {}) {
   nodos.forEach((n, i) => mastiles.set([n.x, n.suelo, n.z, n.x, n.y, n.z], i * 6));
   const geoMastiles = new THREE.BufferGeometry();
   geoMastiles.setAttribute("position", new THREE.BufferAttribute(mastiles, 3));
-  const matMastil = new THREE.LineBasicMaterial({ transparent: true, opacity: 0.6 });
+  const matMastil = new THREE.LineBasicMaterial({ transparent: true, opacity: 0.45 });
   grupo.add(new THREE.LineSegments(geoMastiles, matMastil));
 
   // Enlaces: un arco tenue entre nodos, con puntos que fluyen despacio
@@ -199,7 +204,7 @@ export function crearMalla(cfg, mitadAncho, camara, avisar = () => {}) {
   });
   const geoArcos = new THREE.BufferGeometry();
   geoArcos.setAttribute("position", new THREE.BufferAttribute(arcos, 3));
-  const matArco = new THREE.LineBasicMaterial({ transparent: true, opacity: 0.28, depthWrite: false });
+  const matArco = new THREE.LineBasicMaterial({ transparent: true, opacity: 0.24, depthWrite: false });
   grupo.add(new THREE.LineSegments(geoArcos, matArco));
 
   const totalPuntos = tramos.reduce((s, t) => s + t.cantidad, 0);
@@ -249,10 +254,11 @@ export function crearMalla(cfg, mitadAncho, camara, avisar = () => {}) {
   grupo.add(estela, halos, cabezas);
   const cometas = Array.from({ length: MAX_COMETAS }, () => ({ activo: false, de: null, a: null, inicio: 0, largo: 0 }));
 
-  // Ondas: la transmisión de radio que se expande desde el nodo
-  const geoOnda = new THREE.RingGeometry(0.88, 1, 56);
+  // Ondas: la transmisión de radio que se expande desde el nodo. No las tapa el
+  // terreno (el corte se veía como un arco roto): son una señal, no un objeto.
+  const texAnillo = texturaAnillo();
   const ondas = Array.from({ length: MAX_ONDAS }, () => {
-    const m = new THREE.Mesh(geoOnda, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, opacity: 0, blending: ADITIVA }));
+    const m = new THREE.Mesh(plano, new THREE.MeshBasicMaterial({ map: texAnillo, transparent: true, depthWrite: false, depthTest: false, opacity: 0, blending: ADITIVA }));
     m.visible = false;
     m.renderOrder = 1;
     grupo.add(m);
@@ -269,10 +275,10 @@ export function crearMalla(cfg, mitadAncho, camara, avisar = () => {}) {
   }
 
   // Anillos de selección y de «puntero encima»
-  const matSeleccion = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, opacity: 0.95 });
-  const anilloSeleccion = new THREE.Mesh(new THREE.RingGeometry(0.8, 1, 56), matSeleccion);
-  const matEncima = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, opacity: 0.7 });
-  const anilloEncima = new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 56), matEncima);
+  const matSeleccion = new THREE.MeshBasicMaterial({ map: texAnillo, transparent: true, depthWrite: false, opacity: 0.95 });
+  const anilloSeleccion = new THREE.Mesh(plano, matSeleccion);
+  const matEncima = new THREE.MeshBasicMaterial({ map: texAnillo, transparent: true, depthWrite: false, opacity: 0.6 });
+  const anilloEncima = new THREE.Mesh(plano, matEncima);
   anilloSeleccion.visible = anilloEncima.visible = false;
   anilloSeleccion.renderOrder = anilloEncima.renderOrder = 5;
   grupo.add(anilloSeleccion, anilloEncima);
@@ -291,19 +297,22 @@ export function crearMalla(cfg, mitadAncho, camara, avisar = () => {}) {
   // Estado visual de cada nodo durante y después de un mensaje
   const visual = nodos.map(() => ({ energia: 0, estado: "reposo", hasta: 0 }));
 
+  let tiempoVisual = 0; // para la respiración de los halos
   function ubicarNodos() {
     const q = camara.quaternion;
     for (let i = 0; i < nodos.length; i++) {
       const n = nodos[i];
       const v = visual[i];
-      const destaca = i === seleccionado || i === encima ? 0.25 : 0;
-      const s = n.escala * (1 + v.energia * 0.8 + destaca);
+      const destaca = i === seleccionado || i === encima ? 0.2 : 0;
+      const s = n.escala * (1 + v.energia * 0.5 + destaca);
+      // En reposo, el halo respira despacio (cada nodo a su ritmo).
+      const respira = 1 + 0.07 * Math.sin(tiempoVisual * 1.4 + i * 1.7);
       auxiliar.position.set(n.x, n.y, n.z);
       auxiliar.quaternion.copy(q);
-      auxiliar.scale.setScalar(s * 0.62);
+      auxiliar.scale.setScalar(s * 0.78);
       auxiliar.updateMatrix();
       instNucleos.setMatrixAt(i, auxiliar.matrix);
-      auxiliar.scale.setScalar(s * (1.9 + v.energia * 0.9));
+      auxiliar.scale.setScalar(s * (2.1 + v.energia * 1.1) * respira);
       auxiliar.updateMatrix();
       instHalos.setMatrixAt(i, auxiliar.matrix);
 
@@ -320,9 +329,9 @@ export function crearMalla(cfg, mitadAncho, camara, avisar = () => {}) {
         if (v.estado === "recibido") brillo = 1;
         else if (v.estado === "cancelo") brillo = 0.6;
       }
-      _c.multiplyScalar(brillo).lerp(_blanco, v.energia * 0.4);
+      _c.multiplyScalar(brillo).lerp(_blanco, v.energia * 0.35);
       instNucleos.setColorAt(i, _c);
-      _c.multiplyScalar(0.5 + v.energia * 0.35);
+      _c.multiplyScalar(0.42 + v.energia * 0.38);
       instHalos.setColorAt(i, _c);
     }
     instNucleos.instanceMatrix.needsUpdate = true;
@@ -402,8 +411,9 @@ export function crearMalla(cfg, mitadAncho, camara, avisar = () => {}) {
   let autoActivo = true;
   const ordenAuto = nodos.map((_, i) => i).sort((a, b) => ((a * 7 + 3) % nodos.length) - ((b * 7 + 3) % nodos.length));
 
-  function actualizar(t, dt) {
+  function actualizar(t, dt, tVisual = t) {
     tiempo = t;
+    tiempoVisual = tVisual;
     moverPuntos(t);
     if (autoActivo && !envio && t >= proximoAuto) {
       enviar(ordenAuto[turnoAuto++ % ordenAuto.length], saltosAuto, false);
@@ -429,8 +439,8 @@ export function crearMalla(cfg, mitadAncho, camara, avisar = () => {}) {
       enArco(c.de, c.a, e, c.largo, cab, visibles * 3);
       for (let k = 0; k < ESTELA; k++) {
         const j = (visibles * ESTELA + k) * 3;
-        enArco(c.de, c.a, Math.max(0, e - (k + 1) * 0.035), c.largo, est, j);
-        const f = 0.7 * (1 - k / ESTELA);
+        enArco(c.de, c.a, Math.max(0, e - (k + 1) * 0.022), c.largo, est, j);
+        const f = 0.7 * (1 - k / ESTELA) ** 1.6;
         col[j] = cp.r * f;
         col[j + 1] = cp.g * f;
         col[j + 2] = cp.b * f;
@@ -441,8 +451,9 @@ export function crearMalla(cfg, mitadAncho, camara, avisar = () => {}) {
     geoCabezas.setDrawRange(0, visibles);
     geoEstela.setDrawRange(0, visibles * ESTELA);
 
-    // Destellos que se apagan
-    for (const v of visual) if (v.energia > 0) v.energia = Math.max(0, v.energia - dt * 1.7);
+    // Destellos que se apagan de a poco (caída exponencial, sin cortes)
+    const caida = Math.exp(-dt * 2.4);
+    for (const v of visual) if (v.energia > 0) v.energia = v.energia > 0.01 ? v.energia * caida : 0;
     ubicarNodos();
 
     // Ondas
@@ -452,8 +463,10 @@ export function crearMalla(cfg, mitadAncho, camara, avisar = () => {}) {
       o.malla.visible = true;
       o.malla.position.set(o.nodo.x, o.nodo.y, o.nodo.z);
       o.malla.quaternion.copy(camara.quaternion);
-      o.malla.scale.setScalar(o.nodo.escala * (o.crece ? 1.2 + s * 8 : 3.4 - s * 2.4));
-      o.malla.material.opacity = 0.8 * (1 - s);
+      // Crece rápido al principio y se frena (como una onda que se disipa).
+      const sale = 1 - (1 - s) ** 2.4;
+      o.malla.scale.setScalar((o.nodo.escala / RADIO_ANILLO) * (o.crece ? 1.2 + sale * 7 : 3.4 - sale * 2.4));
+      o.malla.material.opacity = 0.62 * (1 - s) ** 1.5;
     }
 
     // Anillos de selección y de puntero
@@ -463,7 +476,7 @@ export function crearMalla(cfg, mitadAncho, camara, avisar = () => {}) {
       const n = nodos[i];
       anillo.position.set(n.x, n.y, n.z);
       anillo.quaternion.copy(camara.quaternion);
-      anillo.scale.setScalar(n.escala * (base + Math.sin(t * 3) * 0.15));
+      anillo.scale.setScalar((n.escala / RADIO_ANILLO) * (base + Math.sin(tVisual * 2.2) * 0.12));
     }
   }
 

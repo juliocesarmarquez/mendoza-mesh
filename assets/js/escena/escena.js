@@ -1,4 +1,5 @@
-// Mendoza Mesh: escena 3D nocturna (cordillera low poly con una malla de nodos).
+// Mendoza Mesh: escena 3D nocturna (la cordillera a la luz de la luna, con una
+// malla de nodos). Los shaders del paisaje están en materiales.js.
 //
 // La carga assets/js/interfaz.js, solo si el navegador soporta módulos y WebGL 2,
 // si no pediste reducir el movimiento y cuando el contenedor está a la vista.
@@ -11,14 +12,16 @@
 // Sigue las prácticas de three.js r186: setAnimationLoop, Timer, sin crear
 // objetos dentro del bucle, una sola llamada de dibujo por tipo de objeto.
 import * as THREE from "../../../vendor/three/three.min.js";
-import { crearTerreno, colorearTerreno, crearVinedo, colorearVinedo, aleatorio, alturaEn } from "./terreno.js";
+import { crearTerreno, aleatorio, alturaEn } from "./terreno.js";
 import { crearMalla } from "./malla.js";
+import { crearTiempo, crearMaterialTerreno, crearCielo, crearLuna, LUNA_HALO, crearMaterialPuntos, colorearAmbiente } from "./materiales.js";
 
 // intervalo: segundos entre un mensaje automático y el siguiente.
+// octavas: detalle del ruido de los shaders (menos en el celular).
 const PRESETS = {
-  portada: { ancho: 360, segX: 84, segZ: 28, nodos: 14, estrellas: 220, luces: 170, dpr: 2, fps: 60, scroll: true, vinedo: true, intervalo: 1.4 },
-  movil: { ancho: 300, segX: 52, segZ: 18, nodos: 9, estrellas: 120, luces: 90, dpr: 1.5, fps: 30, scroll: true, vinedo: true, intervalo: 1.4 },
-  cabecera: { ancho: 620, segX: 76, segZ: 14, nodos: 7, estrellas: 90, luces: 0, dpr: 1.5, fps: 30, scroll: false, vinedo: false, intervalo: 0.9 },
+  portada: { ancho: 360, segX: 180, segZ: 64, nodos: 14, estrellas: 320, luces: 170, dpr: 2, fps: 60, scroll: true, octavas: 3, intervalo: 1.4 },
+  movil: { ancho: 300, segX: 110, segZ: 40, nodos: 9, estrellas: 180, luces: 90, dpr: 1.5, fps: 30, scroll: true, octavas: 2, intervalo: 1.4 },
+  cabecera: { ancho: 620, segX: 200, segZ: 34, nodos: 7, estrellas: 140, luces: 0, dpr: 1.5, fps: 30, scroll: false, octavas: 2, intervalo: 0.9 },
 };
 const AZIMUT_MAX = 0.42;   // giro máximo al arrastrar (unos 24°)
 const RADIO_TOQUE = 26;    // píxeles alrededor de un nodo que cuentan como tocarlo
@@ -35,6 +38,7 @@ function leerColores(contenedor) {
   const c = (nombre) => new THREE.Color(estilo.getPropertyValue(nombre).trim() || "#888888");
   return {
     cielo: c("--cielo-bajo"),
+    cieloAlto: c("--cielo-alto"),
     tierra: c("--tierra"),
     vinedoClaro: c("--vinedo-claro"),
     vinedoOscuro: c("--vinedo-oscuro"),
@@ -54,23 +58,6 @@ function leerColores(contenedor) {
     rolClient: c("--rol-client"),
     rolMute: c("--rol-client-mute"),
   };
-}
-
-// Textura radial suave (halo de la luna y luces del valle).
-function texturaHalo() {
-  const lado = 64;
-  const lienzo = document.createElement("canvas");
-  lienzo.width = lienzo.height = lado;
-  const ctx = lienzo.getContext("2d");
-  const g = ctx.createRadialGradient(lado / 2, lado / 2, 0, lado / 2, lado / 2, lado / 2);
-  g.addColorStop(0, "rgba(255,255,255,1)");
-  g.addColorStop(0.3, "rgba(255,255,255,0.55)");
-  g.addColorStop(1, "rgba(255,255,255,0)");
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, lado, lado);
-  const textura = new THREE.CanvasTexture(lienzo);
-  textura.colorSpace = THREE.SRGBColorSpace;
-  return textura;
 }
 
 function temaOscuro(contenedor) {
@@ -95,7 +82,7 @@ async function iniciar(contenedor) {
   // Se pide el contexto WebGL 2 antes de crear el renderer: si no hay, se sale
   // en silencio y queda la ilustración de respaldo.
   const atributos = {
-    alpha: true, // deja ver el cielo, que es un degradé de CSS
+    alpha: true, // mientras arranca se ve el respaldo; después el cielo lo dibuja la escena
     antialias: (window.devicePixelRatio || 1) < 2,
     powerPreference: "low-power",
     depth: true,
@@ -124,46 +111,70 @@ async function iniciar(contenedor) {
   let objetivo = 0.32;
 
   // --- Contenido --------------------------------------------------------------
-  const { malla: terreno, grilla } = crearTerreno(cfg.segX, cfg.segZ, cfg.ancho);
-  escena.add(terreno);
-  const vinedo = cfg.vinedo ? crearVinedo() : null;
-  if (vinedo) escena.add(vinedo);
+  const tiempoU = crearTiempo(); // reloj de los shaders (bruma, nubes, titileo)
 
-  // Luna sobre la cordillera, con un halo suave.
-  const disco = new THREE.CircleGeometry(1, 56);
-  const matAstro = new THREE.MeshBasicMaterial({ fog: false });
-  const matResplandor = new THREE.MeshBasicMaterial({ fog: false, transparent: true, opacity: 0.22, depthWrite: false, map: texturaHalo(), blending: 2 /* aditiva */ });
-  const astro = new THREE.Mesh(disco, matAstro);
-  const resplandor = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), matResplandor);
-  astro.renderOrder = resplandor.renderOrder = -1;
-  escena.add(resplandor, astro);
+  // Pueblos del valle: sus luces y el resplandor cálido que dejan en el suelo.
+  const azarLuces = aleatorio(2603);
+  const pueblos = cfg.luces
+    ? Array.from({ length: 7 }, () => ({ x: (azarLuces() - 0.5) * 150, z: 2 + azarLuces() * 22, r: 2.5 + azarLuces() * 5 }))
+    : [];
 
-  // Estrellas
+  const matTerreno = crearMaterialTerreno(tiempoU, { octavas: cfg.octavas, pueblos });
+  const { mallas: relieve, grilla } = crearTerreno(matTerreno, cfg.segX, cfg.segZ, cfg.ancho);
+  escena.add(...relieve);
+
+  // Cielo (esfera que sigue a la cámara) y luna con su halo.
+  const cielo = crearCielo(tiempoU, { octavas: cfg.octavas });
+  const astro = crearLuna(tiempoU, { octavas: cfg.octavas });
+  escena.add(cielo, astro);
+
+  // Estrellas: tamaño, brillo y tinte variados; titilan y se tapan con las nubes.
   const geoEstrellas = new THREE.BufferGeometry();
   geoEstrellas.setAttribute("position", new THREE.BufferAttribute(new Float32Array(cfg.estrellas * 3), 3));
-  const matEstrellas = new THREE.PointsMaterial({ size: 1.7 * pixeles, sizeAttenuation: false, fog: false, transparent: true, opacity: 0.7, depthWrite: false });
-  const estrellas = new THREE.Points(geoEstrellas, matEstrellas);
+  for (const [nombre, n] of [["color", 3], ["aTam", 1], ["aBrillo", 1], ["aFase", 1]]) {
+    geoEstrellas.setAttribute(nombre, new THREE.BufferAttribute(new Float32Array(cfg.estrellas * n), n));
+  }
+  {
+    const azar = aleatorio(7741);
+    const fase = geoEstrellas.attributes.aFase.array;
+    for (let i = 0; i < cfg.estrellas; i++) fase[i] = azar();
+  }
+  const estrellas = new THREE.Points(geoEstrellas, crearMaterialPuntos(tiempoU, { nubes: true, titileo: 0.35, octavas: cfg.octavas }));
   estrellas.frustumCulled = false;
   estrellas.renderOrder = -2;
   escena.add(estrellas);
 
-  // Luces de los pueblos del valle (puntos cálidos, como las ciudades vistas de noche)
+  // Luces de los pueblos (puntos cálidos que tiemblan apenas, como de noche a lo lejos)
   let luces = null;
   if (cfg.luces) {
-    const azarLuces = aleatorio(2603);
     const pos = new Float32Array(cfg.luces * 3);
-    const pueblos = Array.from({ length: 7 }, () => ({ x: (azarLuces() - 0.5) * 150, z: 2 + azarLuces() * 22, r: 2.5 + azarLuces() * 5 }));
+    const col = new Float32Array(cfg.luces * 3);
+    const tam = new Float32Array(cfg.luces);
+    const brillo = new Float32Array(cfg.luces);
+    const fase = new Float32Array(cfg.luces);
     for (let i = 0; i < cfg.luces; i++) {
       const p = pueblos[i % pueblos.length];
       const ang = azarLuces() * Math.PI * 2, rad = Math.sqrt(azarLuces()) * p.r;
       const x = p.x + Math.cos(ang) * rad * 1.6, z = p.z + Math.sin(ang) * rad * 0.6;
       pos.set([x, alturaEn(x, z) + 0.12, z], i * 3);
+      // La mayoría, luz de sodio; algunas, más blancas.
+      const blanca = azarLuces() < 0.22;
+      col.set(blanca ? [1, 1.05, 1.15] : [1, 0.92 + azarLuces() * 0.1, 0.8], i * 3);
+      tam[i] = 0.3 + azarLuces() * 0.26;
+      brillo[i] = 0.55 + azarLuces() * 0.45;
+      fase[i] = azarLuces();
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-    luces = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.32, map: texturaHalo(), transparent: true, depthWrite: false, blending: 2 }));
+    geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
+    geo.setAttribute("aTam", new THREE.BufferAttribute(tam, 1));
+    geo.setAttribute("aBrillo", new THREE.BufferAttribute(brillo, 1));
+    geo.setAttribute("aFase", new THREE.BufferAttribute(fase, 1));
+    luces = new THREE.Points(geo, crearMaterialPuntos(tiempoU, { atenuar: true, titileo: 0.22 }));
+    luces.material.uniforms.uPx.value = pixeles;
     escena.add(luces);
   }
+  estrellas.material.uniforms.uPx.value = pixeles;
 
   let malla = null;
   let zonaMalla = 0;
@@ -307,37 +318,74 @@ async function iniciar(contenedor) {
     return zonas;
   }
 
+  // Dirección (unitaria, desde la cámara) de un punto de la pantalla.
+  function direccion(x, y, destino) {
+    return direccionEnPantalla(x, y, 1, destino).sub(camara.position).normalize();
+  }
+
+  const _r = new THREE.Vector3();
   function ubicarCielo() {
     const horizonte = 1 - 2 * objetivo; // y (NDC) de la cumbre más alta
     // En el explorador, la luna asoma detrás de la cordillera, a la derecha.
-    if (interactivo) direccionEnPantalla(0.84, horizonte - 0.04, 300, astro.position);
+    if (interactivo) direccionEnPantalla(ancho < 600 ? 0.66 : 0.84, horizonte - 0.02, 300, astro.position);
     else direccionEnPantalla(0.62, Math.min(0.8, horizonte + 0.22), 300, astro.position);
-    // El halo va apenas detrás del disco, para que no compitan en profundidad.
-    resplandor.position.copy(astro.position).sub(camara.position).multiplyScalar(1.01).add(camara.position);
-    const radio = 300 * Math.tan(THREE.MathUtils.degToRad(camara.fov / 2)) * (interactivo ? 0.075 : 0.15);
+    const radio = 300 * Math.tan(THREE.MathUtils.degToRad(camara.fov / 2)) * (interactivo ? 0.06 : 0.11);
     // La perspectiva estira lo que está lejos del centro: se compensa en x.
     camara.getWorldDirection(_q);
     const coseno = Math.max(0.35, _q.dot(_p.copy(astro.position).sub(camara.position).normalize()));
-    astro.scale.set(radio * coseno, radio, 1);
-    resplandor.scale.set(radio * 3.2 * coseno, radio * 3.2, 1);
+    astro.scale.set(radio * LUNA_HALO * coseno, radio * LUNA_HALO, 1);
     astro.lookAt(camara.position);
-    resplandor.lookAt(camara.position);
-    // Las estrellas evitan el texto de las cabeceras: las que caerían encima se descartan.
+
+    // La Vía Láctea sube desde el horizonte, a la izquierda de la luna: es el
+    // círculo máximo que pasa por estos dos puntos de la pantalla.
+    const bandaA = [-0.3, horizonte - 0.05], bandaB = [0.32, 1.15];
+    direccion(bandaA[0], bandaA[1], _p);
+    direccion(bandaB[0], bandaB[1], _r);
+    cielo.material.uniforms.uBanda.value.crossVectors(_p, _r).normalize();
+
+    // Estrellas: la mayoría sueltas y algunas apiñadas sobre la Vía Láctea. Las
+    // de las cabeceras evitan el texto; las bajas se ven más tenues.
     const ocupadas = zonasOcupadas();
     const azar = aleatorio(4653);
-    const arr = geoEstrellas.attributes.position.array;
+    const g = geoEstrellas.attributes;
+    const bx = bandaB[0] - bandaA[0], by = bandaB[1] - bandaA[1];
+    const largo = Math.hypot(bx, by);
     let puestas = 0;
     for (let intento = 0; intento < cfg.estrellas * 6 && puestas < cfg.estrellas; intento++) {
-      const x = azar() * 2.6 - 1.3, y = horizonte - 0.1 + azar() * (1.1 - horizonte);
-      if (ocupadas.some((z) => x > z[0] && x < z[2] && y > z[1] && y < z[3])) continue;
+      const enBanda = azar() < 0.38;
+      let x, y;
+      if (enBanda) {
+        const t = azar() * 1.3 - 0.15;
+        const desvio = (azar() + azar() + azar() - 1.5) * 0.09;
+        x = bandaA[0] + bx * t - (by / largo) * desvio;
+        y = bandaA[1] + by * t + (bx / largo) * desvio;
+      } else {
+        x = azar() * 2.6 - 1.3;
+        y = horizonte - 0.1 + azar() * (1.1 - horizonte);
+      }
+      const m = azar() ** 3; // pocas brillantes, muchas tenues
+      const tinte = azar();
+      if (y < horizonte - 0.12 || ocupadas.some((z) => x > z[0] && x < z[2] && y > z[1] && y < z[3])) continue;
       direccionEnPantalla(x, y, 360, _q);
-      arr[puestas * 3] = _q.x;
-      arr[puestas * 3 + 1] = _q.y;
-      arr[puestas * 3 + 2] = _q.z;
+      g.position.setXYZ(puestas, _q.x, _q.y, _q.z);
+      g.aTam.setX(puestas, enBanda ? 1.2 + m * 1.4 : 1.4 + m * 2.6);
+      const extincion = 0.35 + 0.65 * THREE.MathUtils.smoothstep(y, horizonte - 0.1, horizonte + 0.4);
+      g.aBrillo.setX(puestas, (enBanda ? 0.35 + 0.45 * m : 0.45 + 0.6 * m) * extincion);
+      // Tintes leves: azuladas, blancas y alguna cálida.
+      if (tinte < 0.3) g.color.setXYZ(puestas, 0.82, 0.9, 1.12);
+      else if (tinte > 0.88) g.color.setXYZ(puestas, 1.12, 0.96, 0.8);
+      else g.color.setXYZ(puestas, 1, 1, 1);
       puestas++;
     }
     geoEstrellas.setDrawRange(0, puestas);
-    geoEstrellas.attributes.position.needsUpdate = true;
+    for (const nombre of ["position", "color", "aTam", "aBrillo"]) g[nombre].needsUpdate = true;
+    seguirCamara();
+  }
+
+  // El cielo sigue a la cámara y el halo del aire apunta a la luna.
+  function seguirCamara() {
+    cielo.position.copy(camara.position);
+    cielo.material.uniforms.uLunaDir.value.copy(astro.position).sub(camara.position).normalize();
   }
 
   function construirMalla() {
@@ -361,18 +409,11 @@ async function iniciar(contenedor) {
   function aplicarColores() {
     colores = leerColores(contenedor);
     const oscuro = temaOscuro(contenedor);
-    escena.fog.color.copy(colores.cielo);
-    colorearTerreno(terreno, colores, oscuro);
-    if (vinedo) colorearVinedo(vinedo, colores);
+    const niebla = colorearAmbiente({ terreno: matTerreno, cielo, luna: astro, estrellas, luces }, colores, oscuro);
+    escena.fog.color.copy(niebla); // nodos y enlaces lejanos se funden con el mismo aire
     if (malla) malla.colorear(colores);
-    matAstro.color.copy(colores.astro);
-    matResplandor.color.copy(colores.astro);
-    matEstrellas.color.copy(colores.astro);
     estrellas.visible = oscuro;
-    if (luces) {
-      luces.material.color.copy(colores.luces);
-      luces.visible = oscuro;
-    }
+    if (luces) luces.visible = oscuro;
     if (!enMarcha && !destruida) renderer.render(escena, camara);
   }
 
@@ -385,7 +426,18 @@ async function iniciar(contenedor) {
   let seleccionado = -1;
 
   // --- Tamaño ---------------------------------------------------------------------
+  // Donde el lienzo no llega al borde de arriba de su sección (cabeceras y la
+  // portada en el celular), el cielo se funde con el fondo hacia arriba.
+  function medirFundido() {
+    const f = cielo.material.uniforms.uFundido.value;
+    const altoPx = renderer.getContext().drawingBufferHeight;
+    if (!interactivo) f.set(0.3, 0.8, altoPx);
+    else if (lienzo.getBoundingClientRect().top - seccion.getBoundingClientRect().top > 8) f.set(0.8, 1, altoPx);
+    else f.set(0, 0, 1);
+    if (luces) luces.material.uniforms.uEscala.value = alto * 0.5;
+  }
   renderer.setSize(ancho, alto, false);
+  medirFundido();
   encuadrar();
   construirMalla();
   encuadrar(); // otra vez, ahora contando la punta de los nodos
@@ -396,6 +448,7 @@ async function iniciar(contenedor) {
     ancho = w;
     alto = h;
     renderer.setSize(w, h, false);
+    medirFundido();
     encuadrar();
     if (Math.abs(zona.w / alto / zonaMalla - 1) > 0.2) {
       construirMalla();
@@ -572,6 +625,7 @@ async function iniciar(contenedor) {
     const dt = Math.min(acumulado, 0.1);
     acumulado = 0;
     tiempo += dt;
+    tiempoU.value = tiempo;
     if (!pausado) tiempoSim += dt;
 
     const k = 1 - Math.exp(-dt * 3);
@@ -597,8 +651,9 @@ async function iniciar(contenedor) {
       mira.set(x * 1.2, miraBaseY, -30);
     }
     camara.lookAt(mira);
+    seguirCamara();
 
-    malla.actualizar(tiempoSim, pausado ? 0 : dt);
+    malla.actualizar(tiempoSim, pausado ? 0 : dt, tiempo);
     if (interfaz) interfaz.alCuadro();
     renderer.render(escena, camara);
   }

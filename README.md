@@ -35,7 +35,7 @@ assets/css/portada.css  Estilos exclusivos de Inicio
 assets/js/tema.js     Tema claro/oscuro (se carga en <head>)
 assets/js/nav.js      Menú desplegable para pantallas angostas
 assets/js/interfaz.js Cabecera, índice con la sección actual, aparición al hacer scroll y carga de la escena 3D
-assets/js/escena/     Escena 3D (módulos ES): escena.js, terreno.js, malla.js, inundacion.js (simulador) y explorador.js (interfaz)
+assets/js/escena/     Escena 3D (módulos ES): escena.js, terreno.js, materiales.js (shaders), malla.js, inundacion.js (simulador) y explorador.js (interfaz)
 assets/js/glosario.js Buscador del glosario (ignora tildes y mayúsculas)
 assets/js/{simulador,calculadora,quiz}.js  Elementos del laboratorio
 assets/js/formulario.js  Formularios que arman un correo (mailto:), con validación accesible
@@ -120,9 +120,22 @@ script de sincronización.
 
 ## Escena 3D
 
-Inicio y la banda de cabecera de las páginas internas muestran una cordillera low poly, de noche,
-con una malla de nodos ficticios. En las cabeceras es **decorativa** (`aria-hidden`): los mensajes
-saltan solos de nodo en nodo. En Inicio es el explorador interactivo (ver abajo).
+Inicio y la banda de cabecera de las páginas internas muestran la cordillera de noche, a la luz de
+la luna, con una malla de nodos ficticios. En las cabeceras es **decorativa** (`aria-hidden`): los
+mensajes saltan solos de nodo en nodo. En Inicio es el explorador interactivo (ver abajo).
+
+- **El paisaje** (`terreno.js` y `materiales.js`) usa shaders propios, sin texturas ni archivos
+  extra:
+  - Relieve con normales suaves y detalle fino de roca (la normal se inclina con un ruido).
+  - Nieve con borde irregular, que no se queda en las paredes.
+  - Valle con un mosaico de fincas: viñedos con hileras, callejones y acequias.
+  - Resplandor de los pueblos y una cordillera lejana detrás de la frontal.
+  - Perspectiva atmosférica y bruma que se corre despacio en las quebradas.
+  - Cielo con la Vía Láctea, el halo de la luna y nubes finas que pasan (tapan la luna y las
+    estrellas).
+  - Estrellas y luces del valle que titilan.
+- **Determinista.** El ruido de los shaders es un hash, sin `Math.random`: el paisaje es el mismo en
+  cada visita.
 
 - **Cuándo se carga.** `assets/js/interfaz.js` pide `assets/js/escena/escena.js` solo si el
   navegador soporta módulos y WebGL 2, no pediste reducir el movimiento, no está activado el ahorro
@@ -135,7 +148,7 @@ saltan solos de nodo en nodo. En Inicio es el explorador interactivo (ver abajo)
   cámara se aleja hasta que entra entera, de las cumbres al valle.
 - **Rendimiento.** Una llamada de dibujo por tipo de objeto, sin crear objetos dentro del bucle,
   resolución limitada (2× en computadoras, 1,5× en celulares) y 30 cuadros por segundo en
-  celulares y cabeceras. Se pausa fuera de pantalla y con la pestaña oculta. Se destruye si se
+  celulares y cabeceras. En celulares y cabeceras el ruido de los shaders tiene menos octavas. Se pausa fuera de pantalla y con la pestaña oculta. Se destruye si se
   activa la reducción de movimiento o se pierde el contexto WebGL.
 - **Colores.** Se leen de los tokens del contenedor. Dentro de la zona nocturna son siempre los de
   la noche, elijas el tema que elijas.
@@ -171,7 +184,7 @@ a 7, enviar al azar, pausa y pantalla completa) y la ficha de telemetría del no
 ### Regenerar three.js
 
 `vendor/three/three.min.js` es un subconjunto de three.js 0.186.1 empaquetado con esbuild (unos
-540 KB, 137 KB con gzip). Contiene solo las clases que lista `herramientas/three/entrada.js`. Si la
+540 KB, 135 KB con gzip). Contiene solo las clases que lista `herramientas/three/entrada.js`. Si la
 escena necesita otra clase, agregala ahí y corré:
 
 ```sh
@@ -403,7 +416,8 @@ El buscador lo encuentra solo, sin tocar el JavaScript.
 - **Código:** MIT (ver `LICENSE`).
 - **Tipografías:** Atkinson Hyperlegible (Braille Institute) y Fraunces (The Fraunces Project Authors), SIL OFL 1.1.
 - **three.js** 0.186.1 (MIT, © three.js authors), en un subconjunto empaquetado en `vendor/three/`.
-- **Escena 3D:** las prácticas de three.js r186 siguen las skills de
+- **Escena 3D:** las prácticas de three.js r186 (incluidos los shaders propios, su salida de color y
+  el rendimiento) siguen las skills de
   [cloudai-x/threejs-skills](https://github.com/cloudai-x/threejs-skills) (MIT).
 - **Contenido de Inicio:** las características y el funcionamiento de la malla se basan en la
   [documentación oficial de Meshtastic](https://meshtastic.org/docs/introduction/); los pasos para

@@ -1,5 +1,7 @@
-// Mendoza Mesh: terreno de la escena 3D (valle, precordillera y cordillera).
-// Todo es determinista: el mismo paisaje en cada visita, sin Math.random.
+// Mendoza Mesh: relieve de la escena 3D (valle, precordillera, cordillera frontal
+// y cordillera lejana). Arma la geometría; el color, la luz y la bruma los pone el
+// shader del terreno (materiales.js). Todo es determinista: el mismo paisaje en
+// cada visita, sin Math.random.
 import * as THREE from "../../../vendor/three/three.min.js";
 
 // Medidas del terreno en unidades de la escena. La cámara mira hacia -z
@@ -71,98 +73,71 @@ export function alturaEn(x, z) {
   return valle + lomas + montes + pico;
 }
 
-// Crea la malla del terreno: facetada (low poly) y con colores por vértice.
-export function crearTerreno(segX, segZ, ancho = TERRENO.ancho) {
-  const profundidad = TERRENO.frente - TERRENO.fondo;
-  const plano = new THREE.PlaneGeometry(ancho, profundidad, segX, segZ);
-  plano.rotateX(-Math.PI / 2);
-  plano.translate(0, 0, (TERRENO.frente + TERRENO.fondo) / 2);
-  const pos = plano.attributes.position;
-  // Pequeño desorden horizontal para que la grilla no se note.
+// Altura de la cordillera lejana: las cumbres altas de los Andes, detrás de la
+// cordillera frontal. Empieza bajo el terreno de adelante y sube hacia el fondo.
+export const LEJANA = { frente: -56, fondo: -176 };
+export function alturaLejana(x, z) {
+  const d = suave(LEJANA.frente - 2, LEJANA.frente - 40, z);
+  const envolvente = 0.5 + 0.5 * fbm(x * 0.007 + 5, z * 0.004 + 1.3, 2);
+  return d * (6 + 32 * envolvente * crestas(x * 0.019 + 40, z * 0.027, 4));
+}
+
+// Arma un plano con la altura de alturaFn y los atributos que usa el shader del
+// terreno (materiales.js): aDetalle.x es la parcela del valle (tierra o viñedo)
+// y aDetalle.y, la altura donde empieza la nieve. Las normales son suaves.
+function armarRelieve(ancho, frente, fondo, segX, segZ, alturaFn, detalleFn, desorden) {
+  const profundidad = frente - fondo;
+  const geometria = new THREE.PlaneGeometry(ancho, profundidad, segX, segZ);
+  geometria.rotateX(-Math.PI / 2);
+  geometria.translate(0, 0, (frente + fondo) / 2);
+  const pos = geometria.attributes.position;
+  const detalle = new Float32Array(pos.count * 2);
+  // Un poco de desorden horizontal para que la grilla no se note.
   const azar = aleatorio(1810);
   const celdaX = ancho / segX, celdaZ = profundidad / segZ;
   for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i) + (azar() - 0.5) * celdaX * 0.45;
-    const z = pos.getZ(i) + (azar() - 0.5) * celdaZ * 0.45;
-    pos.setXYZ(i, x, alturaEn(x, z), z);
+    const x = pos.getX(i) + (azar() - 0.5) * celdaX * desorden;
+    const z = pos.getZ(i) + (azar() - 0.5) * celdaZ * desorden;
+    pos.setXYZ(i, x, alturaFn(x, z), z);
+    detalleFn(x, z, detalle, i * 2);
   }
-  // Puntos de la grilla (sin repetir): sirven para encuadrar la cámara.
-  const grilla = Float32Array.from(pos.array);
-  const geometria = plano.toNonIndexed();
-  plano.dispose();
+  geometria.setAttribute("aDetalle", new THREE.BufferAttribute(detalle, 2));
   geometria.computeVertexNormals();
-  geometria.setAttribute("color", new THREE.BufferAttribute(new Float32Array(geometria.attributes.position.count * 3), 3));
-  const material = new THREE.MeshBasicMaterial({ vertexColors: true });
-  const malla = new THREE.Mesh(geometria, material);
-  malla.matrixAutoUpdate = false;
-  malla.updateMatrix();
-  return { malla, grilla };
+  geometria.computeBoundingSphere();
+  return geometria;
 }
 
-// Pinta el terreno con los colores del tema: por altura, con sombreado plano
-// calculado una sola vez (luz desde arriba y a la derecha).
-const LUZ = new THREE.Vector3(0.55, 0.75, 0.35).normalize();
-const _n = new THREE.Vector3();
-const _a = new THREE.Color();
-const _b = new THREE.Color();
-export function colorearTerreno(malla, c, oscuro) {
-  const pos = malla.geometry.attributes.position;
-  const nor = malla.geometry.attributes.normal;
-  const col = malla.geometry.attributes.color;
-  const ambiente = oscuro ? 0.62 : 0.74;
-  const difusa = oscuro ? 0.5 : 0.36;
-  for (let i = 0; i < pos.count; i += 3) {
-    // Un color por triángulo, según la altura de su centro.
-    const y = (pos.getY(i) + pos.getY(i + 1) + pos.getY(i + 2)) / 3;
-    const x = (pos.getX(i) + pos.getX(i + 1) + pos.getX(i + 2)) / 3;
-    const z = (pos.getZ(i) + pos.getZ(i + 1) + pos.getZ(i + 2)) / 3;
-    if (y < 1.1) {
-      // Valle: parcelas de tierra y viñedo.
-      _a.copy(fbm(x * 0.18, z * 0.18, 2) > 0.52 ? c.vinedoClaro : c.tierra);
-    } else if (y < 4.5) {
-      _a.copy(c.cerroCerca).lerp(c.cerroMedio, suave(1.1, 4.5, y) * 0.35);
-    } else if (y < 11) {
-      _a.copy(c.cerroMedio).lerp(c.cerroLejano, suave(4.5, 11, y) * 0.5);
-    } else {
-      _a.copy(c.cerroLejano);
-    }
-    // Nieve en las cumbres, con borde irregular.
-    if (y > 15.5 + fbm(x * 0.3, z * 0.3, 2) * 3) _a.copy(c.nieve);
-    _n.set(nor.getX(i), nor.getY(i), nor.getZ(i));
-    const luz = ambiente + difusa * Math.max(0, _n.dot(LUZ));
-    _b.copy(_a).multiplyScalar(luz);
-    for (let k = 0; k < 3; k++) col.setXYZ(i + k, _b.r, _b.g, _b.b);
+// Puntos altos de una geometría: sirven para encuadrar la cámara (las cumbres
+// son las que tocan el borde de arriba; el valle nunca).
+function puntosAltos(geometria, minimo) {
+  const pos = geometria.attributes.position;
+  const lista = [];
+  for (let i = 0; i < pos.count; i++) {
+    if (pos.getY(i) > minimo) lista.push(pos.getX(i), pos.getY(i), pos.getZ(i));
   }
-  col.needsUpdate = true;
+  return lista;
 }
 
-// Hileras de viñedo en el valle: segmentos cortos que siguen el terreno.
-export function crearVinedo() {
-  const puntos = [];
-  const colores = [];
-  for (let fila = 0; fila < 9; fila++) {
-    const z = 13 - fila * 1.3;
-    const largo = 1.5, hueco = 0.8;
-    for (let x = -70 + (fila % 2) * 0.9; x < 70; x += largo + hueco) {
-      puntos.push(x, alturaEn(x, z) + 0.35, z, x + largo, alturaEn(x + largo, z) + 0.35, z);
-      colores.push(fila % 2, 0, 0, fila % 2, 0, 0); // se reemplaza al colorear
-    }
-  }
-  const geometria = new THREE.BufferGeometry();
-  geometria.setAttribute("position", new THREE.BufferAttribute(new Float32Array(puntos), 3));
-  geometria.setAttribute("color", new THREE.BufferAttribute(new Float32Array(colores), 3));
-  const hileras = new THREE.LineSegments(geometria, new THREE.LineBasicMaterial({ vertexColors: true }));
-  hileras.matrixAutoUpdate = false;
-  hileras.updateMatrix();
-  return hileras;
-}
-export function colorearVinedo(hileras, c) {
-  const col = hileras.geometry.attributes.color;
-  const pos = hileras.geometry.attributes.position;
-  for (let i = 0; i < col.count; i++) {
-    const fila = Math.round((13 - pos.getZ(i)) / 1.3);
-    const color = fila % 2 ? c.vinedoClaro : c.vinedoOscuro;
-    col.setXYZ(i, color.r, color.g, color.b);
-  }
-  col.needsUpdate = true;
+/**
+ * Crea el relieve: el terreno de adelante (valle, precordillera y cordillera
+ * frontal) y la cordillera lejana, los dos con el material del terreno.
+ * Devuelve las mallas y los puntos altos para el encuadre.
+ */
+export function crearTerreno(material, segX, segZ, ancho = TERRENO.ancho) {
+  const cerca = armarRelieve(ancho, TERRENO.frente, TERRENO.fondo, segX, segZ, alturaEn, (x, z, d, j) => {
+    d[j] = fbm(x * 0.18, z * 0.18, 2);
+    d[j + 1] = 15.5 + fbm(x * 0.3, z * 0.3, 2) * 3;
+  }, 0.3);
+  const lejos = armarRelieve(ancho * 1.6, LEJANA.frente, LEJANA.fondo, Math.round(segX * 0.75), Math.max(14, Math.round(segZ * 0.45)), alturaLejana, (x, z, d, j) => {
+    d[j] = 0;
+    d[j + 1] = 21 + fbm(x * 0.05, z * 0.05, 2) * 6;
+  }, 0.3);
+  const grilla = Float32Array.from([...puntosAltos(cerca, 4), ...puntosAltos(lejos, 10)]);
+  const mallas = [cerca, lejos].map((geometria) => {
+    const m = new THREE.Mesh(geometria, material);
+    m.matrixAutoUpdate = false;
+    m.updateMatrix();
+    return m;
+  });
+  return { mallas, grilla };
 }
