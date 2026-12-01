@@ -17,8 +17,7 @@
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Logo de Mendoza Mesh: nodos de radio enlazados sobre la cordillera">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="theme-color" content="#FAF6EF" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#12171F" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#070C14">
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
   <link rel="preload" href="assets/fonts/atkinson-hyperlegible-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -75,79 +74,135 @@
 
   <main id="contenido" tabindex="-1">
 
-    <!-- 1. Portada -->
-    <section class="portada" aria-labelledby="titulo-portada">
-      <div class="escena escena--portada" data-escena="portada">
-        <svg class="escena__respaldo portada__paisaje" viewBox="0 0 1440 400" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
-          <g class="p-estrellas">
-            <circle class="p-estrella" cx="120" cy="60" r="1.6"/><circle class="p-estrella" cx="310" cy="96" r="1.2"/>
-            <circle class="p-estrella" cx="520" cy="44" r="1.5"/><circle class="p-estrella" cx="690" cy="88" r="1.1"/>
-            <circle class="p-estrella" cx="905" cy="52" r="1.6"/><circle class="p-estrella" cx="1010" cy="100" r="1.2"/>
-            <circle class="p-estrella" cx="1300" cy="70" r="1.5"/><circle class="p-estrella" cx="1400" cy="120" r="1.1"/>
-          </g>
-          <circle class="p-astro" cx="1150" cy="118" r="44"/>
-          <path class="p-lejano" d="M0 250 60 222l50 14 60-48 45 24 45-44 40 28 50-46 45 32 55-44 50 38 60-48 50 42 50-24 60 40 60-74 55 48 45-20 50 42 60-34 60 44 60-34 60 40 60-30 60 38 60-28 90 34v188H0z"/>
-          <path class="p-nieve" d="M780 112l12 10-6-1-5 6-6-5-8 6zM560 128l10 8-5-1-5 5-5-5-7 3zM450 138l10 8-5-1-5 5-5-4-6 1zM350 150l9 6h-5l-4 5-4-4-6 2zM880 140l10 8-5-1-5 4-4-5-5-2z"/>
-          <path class="p-medio" d="M0 292 80 252l60 20 70-54 50 28 70-42 50 32 60-24 60 38 70-42 70 38 60-20 60 36 70-44 70 38 60-24 70 34 70-38 60 28 70-20 70 30 70-20 70 16v138H0z"/>
-          <path class="p-cerca" d="M0 322c80-22 140-4 220-26s140 16 230 4 150 18 250 10 160-24 260-10 160-8 260-4 160 16 220 8v96H0z"/>
-          <path class="p-tierra" d="M0 340c300-8 1100-8 1440 0v60H0z"/>
-          <g fill="none" stroke-linecap="round">
-            <path class="p-vid-a" d="M0 350h1440" stroke-width="2.5" stroke-dasharray="10 7"/>
-            <path class="p-vid-b" d="M0 361h1440" stroke-width="3.5" stroke-dasharray="14 8"/>
-            <path class="p-vid-a" d="M0 374h1440" stroke-width="4.5" stroke-dasharray="18 9"/>
-            <path class="p-vid-b" d="M0 389h1440" stroke-width="6" stroke-dasharray="24 10"/>
-          </g>
-          <g>
-            <path class="p-enlace" d="M360 356 210 194"/>
-            <path class="p-enlace" d="M210 194q180-44 360-12"/>
-            <path class="p-enlace" d="M570 182q130-22 260 10"/>
-            <path class="p-enlace" d="M830 192q135-24 270 10"/>
-            <path class="p-enlace" d="M1100 202 980 352"/>
-            <path class="p-enlace" d="M830 192l150 160"/>
-            <path class="p-enlace" d="M570 182 360 356"/>
-          </g>
-          <g>
-            <path class="p-mastil" d="M210 218v-20M570 208v-22M830 218v-22M1100 228v-22"/>
-            <circle class="p-onda" cx="570" cy="182" r="10"/>
-            <circle class="p-onda p-onda--2" cx="570" cy="182" r="10"/>
-            <circle class="p-onda p-onda--3" cx="570" cy="182" r="10"/>
-            <circle class="p-nodo" cx="210" cy="194" r="7"/>
-            <circle class="p-nodo" cx="570" cy="182" r="8"/>
-            <circle class="p-nodo" cx="830" cy="192" r="7"/>
-            <circle class="p-nodo" cx="1100" cy="202" r="7"/>
-            <circle class="p-nodo" cx="360" cy="356" r="7"/>
-            <circle class="p-nodo" cx="980" cy="352" r="7"/>
-          </g>
-        </svg>
-      </div>
-
-      <div class="contenedor portada__rejilla">
-        <div class="portada__texto">
-          <p class="portada__chip"><span class="portada__punto" aria-hidden="true"></span>Red comunitaria LoRa · Mendoza, San Juan y San Luis</p>
-          <h1 id="titulo-portada">Mendoza <span>Mesh</span></h1>
-          <p class="portada__bajada">Mensajes por radio, sin internet ni señal de celular, en una red hecha por la comunidad de Cuyo.</p>
-          <div class="portada__acciones">
-            <a class="boton boton--primario" href="lora.html">
-              Empezá hoy
-              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            </a>
-            <a class="boton boton--secundario" href="laboratorio.html">Probá el laboratorio</a>
-          </div>
-          <p class="portada__dato">Para principiantes, makers y radioaficionados. Sin jerga sin explicar.</p>
+    <!-- 1. Explorador de la malla (portada nocturna) -->
+    <section class="explorador nocturno" aria-labelledby="titulo-portada">
+      <div class="explorador__rejilla">
+        <div class="escena escena--portada" data-escena="portada">
+          <svg class="escena__respaldo portada__paisaje" viewBox="0 0 1440 400" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
+            <g class="p-estrellas">
+              <circle class="p-estrella" cx="120" cy="60" r="1.6"/><circle class="p-estrella" cx="310" cy="96" r="1.2"/>
+              <circle class="p-estrella" cx="520" cy="44" r="1.5"/><circle class="p-estrella" cx="690" cy="88" r="1.1"/>
+              <circle class="p-estrella" cx="905" cy="52" r="1.6"/><circle class="p-estrella" cx="1010" cy="100" r="1.2"/>
+              <circle class="p-estrella" cx="1300" cy="70" r="1.5"/><circle class="p-estrella" cx="1400" cy="120" r="1.1"/>
+            </g>
+            <circle class="p-astro" cx="1150" cy="118" r="44"/>
+            <path class="p-lejano" d="M0 250 60 222l50 14 60-48 45 24 45-44 40 28 50-46 45 32 55-44 50 38 60-48 50 42 50-24 60 40 60-74 55 48 45-20 50 42 60-34 60 44 60-34 60 40 60-30 60 38 60-28 90 34v188H0z"/>
+            <path class="p-nieve" d="M780 112l12 10-6-1-5 6-6-5-8 6zM560 128l10 8-5-1-5 5-5-5-7 3zM450 138l10 8-5-1-5 5-5-4-6 1zM350 150l9 6h-5l-4 5-4-4-6 2zM880 140l10 8-5-1-5 4-4-5-5-2z"/>
+            <path class="p-medio" d="M0 292 80 252l60 20 70-54 50 28 70-42 50 32 60-24 60 38 70-42 70 38 60-20 60 36 70-44 70 38 60-24 70 34 70-38 60 28 70-20 70 30 70-20 70 16v138H0z"/>
+            <path class="p-cerca" d="M0 322c80-22 140-4 220-26s140 16 230 4 150 18 250 10 160-24 260-10 160-8 260-4 160 16 220 8v96H0z"/>
+            <path class="p-tierra" d="M0 340c300-8 1100-8 1440 0v60H0z"/>
+            <g fill="none" stroke-linecap="round">
+              <path class="p-vid-a" d="M0 350h1440" stroke-width="2.5" stroke-dasharray="10 7"/>
+              <path class="p-vid-b" d="M0 361h1440" stroke-width="3.5" stroke-dasharray="14 8"/>
+              <path class="p-vid-a" d="M0 374h1440" stroke-width="4.5" stroke-dasharray="18 9"/>
+              <path class="p-vid-b" d="M0 389h1440" stroke-width="6" stroke-dasharray="24 10"/>
+            </g>
+            <g>
+              <path class="p-enlace" d="M360 356 210 194"/>
+              <path class="p-enlace" d="M210 194q180-44 360-12"/>
+              <path class="p-enlace" d="M570 182q130-22 260 10"/>
+              <path class="p-enlace" d="M830 192q135-24 270 10"/>
+              <path class="p-enlace" d="M1100 202 980 352"/>
+              <path class="p-enlace" d="M830 192l150 160"/>
+              <path class="p-enlace" d="M570 182 360 356"/>
+            </g>
+            <g>
+              <path class="p-mastil" d="M210 218v-20M570 208v-22M830 218v-22M1100 228v-22"/>
+              <circle class="p-onda" cx="570" cy="182" r="10"/>
+              <circle class="p-onda p-onda--2" cx="570" cy="182" r="10"/>
+              <circle class="p-onda p-onda--3" cx="570" cy="182" r="10"/>
+              <circle class="p-nodo" cx="210" cy="194" r="7"/>
+              <circle class="p-nodo" cx="570" cy="182" r="8"/>
+              <circle class="p-nodo" cx="830" cy="192" r="7"/>
+              <circle class="p-nodo" cx="1100" cy="202" r="7"/>
+              <circle class="p-nodo" cx="360" cy="356" r="7"/>
+              <circle class="p-nodo" cx="980" cy="352" r="7"/>
+            </g>
+          </svg>
         </div>
 
-        <figure class="pantalla" aria-labelledby="pantalla-desc">
-          <div class="pantalla__equipo" aria-hidden="true">
-            <div class="pantalla__vidrio">
-              <p class="pantalla__barra"><span>MENDOZA MESH</span><span class="pantalla__senal"><i></i><i></i><i></i></span></p>
-              <p class="pantalla__de">De: EJEMPLO·Cerro</p>
-              <p class="pantalla__msg">«¿Me escuchan desde el valle?»</p>
-              <p class="pantalla__saltos">Llegó en <b>2 saltos</b></p>
+        <div class="explorador__panel">
+          <div class="explorador__intro">
+            <p class="explorador__chip"><span class="punto-vivo" aria-hidden="true"></span>Red comunitaria LoRa · Mendoza, San Juan y San Luis</p>
+            <h1 id="titulo-portada">Mendoza <span>Mesh</span></h1>
+            <p class="explorador__bajada">Mensajes por radio, sin internet ni señal de celular, en una red hecha por la comunidad de Cuyo.</p>
+            <div class="explorador__acciones">
+              <a class="boton boton--primario" href="lora.html">
+                Empezá hoy
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </a>
+              <a class="boton boton--secundario" href="laboratorio.html">Probá el laboratorio</a>
             </div>
           </div>
-          <figcaption id="pantalla-desc">Ejemplo ilustrativo: un mensaje enviado desde un cerro llega al valle después de pasar por dos nodos.</figcaption>
-        </figure>
+
+          <div class="explorador__datos">
+            <dl class="cifras">
+              <div class="cifras__item"><dt>Saltos por defecto</dt><dd><b>3</b> <span>máx. 7</span></dd></div>
+              <div class="cifras__item"><dt>Banda en Argentina</dt><dd><b>915</b> <span>–928 MHz</span></dd></div>
+              <div class="cifras__item"><dt>Canales por nodo</dt><dd><b>8</b> <span>con cifrado</span></dd></div>
+            </dl>
+
+            <div class="explorador__nodos" data-explorador="nodos" hidden>
+              <h2 class="explorador__subtitulo" id="titulo-nodos">Nodos de la simulación</h2>
+              <p class="explorador__indicacion">Elegí un nodo para enviar un mensaje desde él.</p>
+              <ul class="lista-nodos" aria-labelledby="titulo-nodos" data-explorador="lista"></ul>
+              <p class="explorador__nota">Nodos y datos ficticios: la simulación no muestra la red real de Cuyo.</p>
+            </div>
+            <p class="explorador__sin-escena" data-explorador="sin-escena">¿Querés ver cómo viaja un mensaje de nodo en nodo? Probá el <a href="laboratorio.html#titulo-simulador">simulador de malla</a> del Laboratorio.</p>
+          </div>
+        </div>
+
+        <div class="explorador__vista">
+          <div class="explorador__controles" data-explorador="controles" hidden>
+            <p class="chip-vivo"><span class="punto-vivo" aria-hidden="true"></span>Simulación</p>
+            <div class="control-saltos">
+              <label for="explorador-saltos"><span class="control-saltos__largo">Límite de </span>saltos</label>
+              <input id="explorador-saltos" type="range" min="1" max="7" step="1" value="3">
+              <output for="explorador-saltos" data-explorador="saltos-valor">3</output>
+            </div>
+            <button class="boton-panel" type="button" data-accion="azar">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12 20 4l-5 16-3.5-6.5z M11.5 13.5 20 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg>
+              <span class="boton-panel__texto">Enviar al azar</span>
+            </button>
+            <button class="boton-panel" type="button" data-accion="pausa" aria-pressed="false">
+              <svg class="icono-pausa" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5v14M16 5v14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+              <svg class="icono-seguir" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 5v14l12-7z" fill="currentColor"/></svg>
+              <span class="boton-panel__texto">Pausa</span>
+            </button>
+            <button class="boton-panel boton-panel--icono" type="button" data-accion="pantalla" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span class="visualmente-oculto">Pantalla completa</span>
+            </button>
+          </div>
+
+          <section class="ficha" data-explorador="ficha" aria-labelledby="ficha-nombre" hidden>
+            <div class="ficha__cabeza">
+              <p class="ficha__rol"><span class="ficha__rol-punto" aria-hidden="true"></span><span data-campo="rol">CLIENT</span></p>
+              <h2 class="ficha__nombre" id="ficha-nombre" data-campo="nombre">Nodo</h2>
+              <p class="ficha__id"><span data-campo="id">!mm00</span> · <span data-campo="corto">NODO</span> · Long Fast</p>
+              <button class="ficha__cerrar" type="button" data-accion="cerrar-ficha">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+                <span class="visualmente-oculto">Cerrar la ficha</span>
+              </button>
+            </div>
+            <dl class="ficha__datos">
+              <div><dt>Saltos</dt><dd data-campo="saltos">—</dd></div>
+              <div><dt>Vecinos</dt><dd data-campo="vecinos">—</dd></div>
+              <div><dt>SNR</dt><dd data-campo="snr">—</dd></div>
+              <div><dt>RSSI</dt><dd data-campo="rssi">—</dd></div>
+            </dl>
+            <div class="ficha__bateria">
+              <p><span>Batería</span><span data-campo="bateria">—</span></p>
+              <span class="ficha__barra" aria-hidden="true"><span data-campo="bateria-barra"></span></span>
+            </div>
+            <p class="ficha__explicacion" data-campo="explicacion"></p>
+            <button class="boton-panel boton-panel--primario" type="button" data-accion="enviar-desde">Enviar desde acá</button>
+          </section>
+
+          <p class="explorador__ayuda" data-explorador="ayuda" hidden>Arrastrá para girar · Tocá un nodo para enviar un mensaje</p>
+        </div>
       </div>
+      <p class="visualmente-oculto" aria-live="polite" data-explorador="estado"></p>
     </section>
 
     <!-- 2. ¿Qué es Mendoza Mesh? -->

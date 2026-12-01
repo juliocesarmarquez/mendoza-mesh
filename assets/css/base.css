@@ -421,13 +421,16 @@ a:hover {
 .prosa li + li { margin-top: var(--esp-2); }
 
 /* --- Banda de cabecera de las páginas internas ----------------------------------
-   Cielo con curvas de nivel y la silueta de la cordillera al pie. El texto queda
-   siempre sobre el cielo (el relleno inferior es mayor que las crestas). */
+   Cielo nocturno (zona .nocturno de tokens.css, igual en los dos temas) con
+   curvas de nivel y la cordillera al pie. El texto queda siempre sobre el
+   cielo (el relleno inferior es mayor que las crestas). */
 .banda-pagina {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  background: linear-gradient(180deg, var(--cielo-alto) 0%, var(--cielo-bajo) 100%);
+  background:
+    radial-gradient(90% 90% at 78% 0%, color-mix(in srgb, var(--azul) 12%, transparent) 0%, transparent 65%),
+    linear-gradient(180deg, var(--cielo-alto) 0%, var(--cielo-bajo) 100%);
   padding-bottom: clamp(64px, 9vw, 124px);
   margin-bottom: var(--esp-6);
 }

@@ -15,13 +15,14 @@ const PRESETS = {
   cabecera: { ancho: 620, segX: 76, segZ: 14, nodos: 7, saltos: 2, estrellas: 60, dpr: 1.5, fps: 30, puntero: false, scroll: false, vinedo: false },
 };
 
-const raiz = document.documentElement;
 // Cede el hilo principal entre etapas: la página sigue respondiendo mientras arranca la escena.
 const ceder = () => new Promise((listo) => setTimeout(listo, 0));
 const consultaReducir = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-function leerColores() {
-  const estilo = getComputedStyle(raiz);
+// Los colores salen de los tokens del contenedor: dentro de la zona nocturna
+// (explorador y bandas internas) son siempre los de la noche.
+function leerColores(contenedor) {
+  const estilo = getComputedStyle(contenedor);
   const c = (nombre) => new THREE.Color(estilo.getPropertyValue(nombre).trim() || "#888888");
   return {
     cielo: c("--cielo-bajo"),
@@ -35,12 +36,13 @@ function leerColores() {
     nodo: c("--nodo"),
     nodoBorde: c("--nodo-borde"),
     enlace: c("--enlace-radio"),
-    pulso: c("--ocre-fondo"),
+    pulso: c("--pulso"),
     astro: c("--astro"),
   };
 }
 
-function temaOscuro() {
+function temaOscuro(contenedor) {
+  if (contenedor.closest(".nocturno, .banda-pagina")) return true;
   const tema = window.MendozaMesh && window.MendozaMesh.tema;
   if (tema) return tema.efectivo() === "oscuro";
   return window.matchMedia("(prefers-color-scheme: dark)").matches;
@@ -132,11 +134,18 @@ async function iniciar(contenedor) {
   }
 
   function calcularObjetivo() {
-    const referencia = tipo === "portada"
-      ? contenedor.parentElement.querySelector(".portada__rejilla")
-      : contenedor.parentElement.querySelector(".banda-pagina__texto");
-    if (!referencia) return 0.32;
     const rLienzo = lienzo.getBoundingClientRect();
+    if (tipo === "portada") {
+      // Las cumbres quedan en la vista (la zona libre del explorador), debajo
+      // de los controles.
+      const vista = contenedor.parentElement.querySelector(".explorador__vista");
+      if (!vista) return 0.38;
+      const rVista = vista.getBoundingClientRect();
+      const arriba = (rVista.top - rLienzo.top) / rLienzo.height;
+      return Math.min(0.62, Math.max(0.36, arriba + 0.14));
+    }
+    const referencia = contenedor.parentElement.querySelector(".banda-pagina__texto");
+    if (!referencia) return 0.32;
     const rTexto = referencia.getBoundingClientRect();
     const margen = 16;
     return Math.min(0.62, Math.max(0.22, (rTexto.bottom - rLienzo.top + margen) / rLienzo.height));
@@ -171,7 +180,9 @@ async function iniciar(contenedor) {
 
   // Rectángulos (en coordenadas de pantalla normalizadas) del texto sobre el lienzo.
   function zonasOcupadas() {
-    const selector = tipo === "portada" ? ".portada__texto > *, .pantalla" : ".banda-pagina__texto > *";
+    const selector = tipo === "portada"
+      ? ".explorador__chip, .explorador h1, .explorador__bajada, .explorador__acciones"
+      : ".banda-pagina__texto > *";
     const rL = lienzo.getBoundingClientRect();
     const margen = 18;
     const zonas = [];
@@ -231,8 +242,8 @@ async function iniciar(contenedor) {
   // --- Colores del tema ------------------------------------------------------------
   let colores = null;
   function aplicarColores() {
-    colores = leerColores();
-    const oscuro = temaOscuro();
+    colores = leerColores(contenedor);
+    const oscuro = temaOscuro(contenedor);
     escena.fog.color.copy(colores.cielo);
     colorearTerreno(terreno, colores, oscuro);
     if (vinedo) colorearVinedo(vinedo, colores);

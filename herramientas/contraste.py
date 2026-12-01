@@ -8,7 +8,9 @@ y comprueba cada combinación de texto y fondo que usa el sitio:
   * bordes, foco y componentes no textuales: mínimo 3:1 (criterio 1.4.11)
 
 También verifica que los dos bloques del modo oscuro (preferencia del
-sistema y botón) tengan exactamente los mismos valores.
+sistema y botón) tengan exactamente los mismos valores, y revisa aparte la
+zona nocturna (.nocturno: explorador de la portada y bandas internas), que
+es siempre oscura y define todos sus tokens.
 
 Uso:
     python3 herramientas/contraste.py          # informe en texto
@@ -42,6 +44,20 @@ PARES = [(t, f, 4.5, "texto") for t in TEXTOS for f in FONDOS] + [
     ("foco", "fondo", 3.0, "anillo de foco"),
     ("foco", "superficie", 3.0, "anillo de foco"),
     ("foco", "superficie-2", 3.0, "anillo de foco"),
+]
+
+# Zona nocturna: los mismos pares más los colores propios del explorador.
+FONDOS_NOCTURNO = FONDOS + ["cielo-bajo"]
+TEXTOS_NOCTURNO = TEXTOS + ["senal", "rol-router", "rol-router-late", "rol-client", "rol-client-mute"]
+PARES_NOCTURNO = [(t, f, 4.5, "texto") for t in TEXTOS_NOCTURNO for f in FONDOS_NOCTURNO] + [
+    p for p in PARES if p[3] != "texto" and "banda" not in p[0] + p[1]
+] + [
+    ("sobre-senal", "senal", 4.5, "chip «Simulación»"),
+    ("borde", "cielo-bajo", 3.0, "borde de control"),
+    ("foco", "cielo-bajo", 3.0, "anillo de foco"),
+    ("nodo", "cielo-bajo", 3.0, "nodo de la escena"),
+    ("pulso", "cielo-bajo", 3.0, "mensaje en vuelo"),
+    ("enlace-radio", "cielo-bajo", 3.0, "enlace de radio"),
 ]
 
 
@@ -105,8 +121,30 @@ def main() -> int:
             estado = "OK " if all(ok for _, ok in fila) else "FALLA"
             print(f"{estado} {fg:>12} / {bg:<13} claro {fila[0][0]:5.2f}  oscuro {fila[1][0]:5.2f}  (mín. {minimo:g}; {uso})")
 
+    # Zona nocturna: no hereda nada del tema, así que cada token tiene que estar.
+    nocturno = bloque(css, r"\.nocturno,[^{]*")
+    if md:
+        print()
+        print("| Texto / elemento | Fondo | Uso | Zona nocturna | Mínimo |")
+        print("|---|---|---|---|---|")
+    elif PARES_NOCTURNO:
+        print("\nZona nocturna (.nocturno)")
+    for fg, bg, minimo, uso in PARES_NOCTURNO:
+        if fg not in nocturno or bg not in nocturno:
+            falta = fg if fg not in nocturno else bg
+            print(f"ERROR: falta el token --{falta} en la zona nocturna")
+            errores += 1
+            continue
+        valor = contraste(nocturno[fg], nocturno[bg])
+        ok = valor >= minimo
+        errores += 0 if ok else 1
+        if md:
+            print(f"| `--{fg}` | `--{bg}` | {uso} | {valor:.2f}:1 {'✅' if ok else '❌'} | {minimo:g}:1 |")
+        else:
+            print(f"{'OK ' if ok else 'FALLA'} {fg:>15} / {bg:<13} {valor:5.2f}  (mín. {minimo:g}; {uso})")
+
     if not md:
-        print(f"\n{len(PARES)} combinaciones revisadas en cada modo; {errores} con problemas.")
+        print(f"\n{len(PARES)} combinaciones revisadas en cada modo y {len(PARES_NOCTURNO)} en la zona nocturna; {errores} con problemas.")
     return 1 if errores else 0
 
 

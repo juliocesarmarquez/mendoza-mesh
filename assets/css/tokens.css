@@ -217,3 +217,65 @@
   --grano-opacidad: 0.07;
   --sombra-alta: 0 2px 4px rgb(0 0 0 / 0.35), 0 24px 48px -20px rgb(0 0 0 / 0.75);
 }
+
+/* --- Zona nocturna: explorador de la portada y bandas de las páginas internas ---
+   Siempre oscura, elija la persona el tema claro o el oscuro: es la «noche
+   andina» del panel de control de la malla. Redefine todos los tokens que se
+   usan adentro, así no depende del tema del resto del sitio.
+   herramientas/contraste.py revisa este bloque por separado. */
+.nocturno,
+.banda-pagina,
+body:has(.explorador) .cabecera {
+  color-scheme: dark;
+  color: var(--texto);
+
+  --fondo: #070C14;          /* noche */
+  --superficie: #0F1722;     /* panel (equivalente opaco del vidrio) */
+  --superficie-2: #172232;
+  --texto: #EAF0F6;
+  --texto-suave: #A9B7C6;
+  --vino: #F2A7BE;
+  --vino-hover: #F8C6D5;
+  --ocre: #F0B464;
+  --verde: #A3CE86;
+  --azul: #93C4E8;
+  --senal: #5FE3A1;          /* verde señal: estados vivos y cifras */
+  --sobre-vino: #12171F;
+  --ocre-fondo: #E7AE62;
+  --sobre-ocre: #12171F;
+  --sobre-senal: #062016;
+  --borde: #6B7F94;
+  --foco: #FFD27A;
+  --linea-suave: #1F2B3A;
+  --vino-tenue: #2A1A26;
+  --cabecera-fondo: rgb(7 12 20 / 0.9);
+  --sombra: 0 1px 2px rgb(0 0 0 / 0.4), 0 10px 28px -14px rgb(0 0 0 / 0.8);
+  --sombra-alta: 0 2px 4px rgb(0 0 0 / 0.4), 0 24px 48px -20px rgb(0 0 0 / 0.9);
+
+  /* Paneles de vidrio (decorativos: el texto se mide contra --superficie) */
+  --panel: rgb(12 19 29 / 0.8);
+  --panel-borde: rgb(148 178 210 / 0.16);
+
+  /* Escena nocturna */
+  --cielo-alto: #03060B;
+  --cielo-bajo: #0A1220;
+  --astro: #E8EEF5;          /* luna */
+  --cerro-lejano: #1B283A;
+  --cerro-medio: #243850;
+  --cerro-cerca: #30506F;
+  --nieve: #9DB0C4;
+  --vinedo-claro: #22361E;
+  --vinedo-oscuro: #3C5A31;
+  --tierra: #151B22;
+  --nodo: #5FE3A1;
+  --nodo-borde: #070C14;
+  --enlace-radio: #6FA8D6;
+  --pulso: #FFC46B;          /* mensajes en vuelo */
+  --luces: #FFB45E;          /* luces de los pueblos del valle */
+
+  /* Roles de los nodos (siempre acompañados del nombre del rol) */
+  --rol-router: #F0B464;
+  --rol-router-late: #D6A8F5;
+  --rol-client: #5FE3A1;
+  --rol-client-mute: #93C4E8;
+}
