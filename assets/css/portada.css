@@ -39,6 +39,28 @@
   cursor: grab;
 }
 .escena--portada .escena__lienzo--arrastrando { cursor: grabbing; }
+/* Modo liviano: escena.js agrega .escena-liviana a <html> si la escena sigue
+   lenta aunque baje la resolución. En algunos navegadores (Firefox cuando
+   compone la página por software), el desenfoque de los paneles y la máscara
+   del lienzo cuestan más que la escena misma. Los paneles quedan casi opacos y
+   el fundido de abajo pasa a ser un degradé encima del lienzo. */
+.escena-liviana .cabecera,
+.escena-liviana .explorador * {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.escena-liviana .explorador { --panel: var(--panel-liviano); }
+.escena-liviana .escena--portada .escena__lienzo {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+.escena-liviana .escena--portada::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 94%, var(--cielo-bajo) 100%);
+  pointer-events: none;
+}
 @media (prefers-reduced-motion: no-preference) {
   .escena__respaldo { transition: opacity 0.5s ease-out, visibility 0s 0.5s; }
 }

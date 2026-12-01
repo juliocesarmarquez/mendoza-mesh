@@ -297,6 +297,12 @@ a:hover {
   .cabecera__fila { flex-wrap: nowrap; }
   .nav-principal { order: 0; width: auto; padding-bottom: 0; }
   .nav-principal ul { flex-wrap: nowrap; gap: 0; }
+  /* La fila va justa: con 0,7rem, Safari en pantallas Retina (letras apenas más
+     anchas) achicaba la marca y «Mendoza» quedaba debajo de «Inicio». La marca
+     va en dos renglones fijos y no se achica; los enlaces ceden un poco de relleno. */
+  .cabecera .marca { flex: none; }
+  .cabecera .marca__nombre span { display: block; }
+  .nav-principal a { padding-inline: 0.6rem; }
   .boton-menu { display: none; }
 }
 

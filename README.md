@@ -153,9 +153,14 @@ mensajes saltan solos de nodo en nodo. En Inicio es el explorador interactivo (v
 - **Calidad que se ajusta sola.** Si el WebGL es por software (sin placa de video), la escena no
   arranca y queda el respaldo. Si no, se mide la mediana del tiempo entre cuadros: cuando pasa 1,5
   veces la meta, la resolución del lienzo baja de a un escalón (unos ×0,75 cada vez, hasta tres, nunca por
-  debajo de 0,5 píxeles por píxel CSS). Si
-  bajarla no mejora nada, vuelve atrás y la portada pasa a 30 cuadros por segundo. Si igual va a
-  menos de 12 cuadros por segundo (o es una cabecera lenta), la escena se apaga y queda el respaldo.
+  debajo de 0,5 píxeles por píxel CSS). Si bajarla no mejora nada, vuelve atrás. Una cabecera
+  lenta se apaga. La portada, de a un paso, pasa a 30 cuadros por segundo y después al modo liviano
+  (`.escena-liviana` en `<html>`: sin desenfoques ni máscara en el lienzo, paneles casi opacos con
+  `--panel-liviano`). Si igual va a menos de 12 cuadros por segundo, se apaga y queda el respaldo.
+  Firefox, cuando compone la página por software, iba a 15 cuadros por segundo por el desenfoque de
+  los paneles sobre el lienzo; con el modo liviano, a 60.
+- **Probado en** Chrome (con GPU y por software), WebKit 27 y Firefox 159 (motores de Playwright,
+  sin interfaz). Falta probar en Safari y en celulares reales.
 - **Colores.** Se leen de los tokens del contenedor. Dentro de la zona nocturna son siempre los de
   la noche, elijas el tema que elijas.
 - **Convención de código.** Los módulos de `assets/js/escena/` usan JavaScript moderno (`const`,

@@ -643,7 +643,10 @@ async function iniciar(contenedor) {
   // Cuando la resolución ya no ayuda y sigue lenta, se alivia (ver aliviar()).
   const ESCALONES = [1, 0.75, 0.56, 0.42].map((f) => f * pixeles).filter((p, i) => i === 0 || p >= 0.5);
   const MUY_LENTO = 1000 / 12;
-  const calidad = { escalon: 0, previo: 0, desde: 0, antes: 0, anterior: 0, activa: true, muestras: [] };
+  const calidad = {
+    escalon: 0, previo: 0, desde: 0, antes: 0, anterior: 0,
+    activa: true, resolucion: true, liviana: false, muestras: [],
+  };
   function reiniciarMedicion() {
     calidad.muestras.length = 0;
     calidad.previo = 0;
@@ -674,18 +677,17 @@ async function iniciar(contenedor) {
     const lenta = mediana > paso * 1000 * 1.5;
     if (calidad.antes) {
       // El escalón anterior era una prueba: si no mejoró, no era la resolución.
+      // Se vuelve atrás y no se baja más.
       const mejoro = mediana < calidad.antes * 0.9;
       calidad.antes = 0;
       if (!mejoro) {
         calidad.escalon = calidad.anterior;
+        calidad.resolucion = false;
         ponerPixeles(ESCALONES[calidad.escalon]);
-        calidad.activa = false;
-        if (lenta) aliviar(mediana);
-        return;
       }
     }
     if (!lenta) return;
-    if (calidad.escalon < ESCALONES.length - 1) {
+    if (calidad.resolucion && calidad.escalon < ESCALONES.length - 1) {
       calidad.anterior = calidad.escalon;
       calidad.escalon = mediana > MUY_LENTO ? ESCALONES.length - 1 : calidad.escalon + 1;
       calidad.antes = mediana;
@@ -694,12 +696,17 @@ async function iniciar(contenedor) {
       aliviar(mediana);
     }
   }
-  // Cuando bajar la resolución ya no ayuda: menos cuadros por segundo en la
-  // portada; si igual va muy lenta (o es una cabecera, que es solo decorativa),
-  // la escena se apaga y queda la ilustración.
+  // Cuando bajar la resolución ya no ayuda. Una cabecera (solo decorativa) se
+  // apaga. En la portada, de a un paso por medición: 30 cuadros por segundo;
+  // después el modo liviano (sin desenfoques, ver portada.css); si igual va a
+  // menos de 12 cuadros por segundo, se apaga y queda la ilustración.
   function aliviar(mediana) {
-    if (mediana > MUY_LENTO || !interactivo) destruir();
+    if (!interactivo) destruir();
     else if (paso < 1 / 30) paso = 1 / 30;
+    else if (!calidad.liviana) {
+      calidad.liviana = true;
+      document.documentElement.classList.add("escena-liviana");
+    } else if (mediana > MUY_LENTO) destruir();
     else calidad.activa = false;
   }
 
@@ -789,6 +796,7 @@ async function iniciar(contenedor) {
     if (interfaz) interfaz.destruir();
     interfaz = null;
     contenedor.classList.remove("escena-lista"); // vuelve la ilustración de respaldo
+    if (calidad.liviana) document.documentElement.classList.remove("escena-liviana");
     liberar(escena);
     renderer.dispose();
     lienzo.remove();

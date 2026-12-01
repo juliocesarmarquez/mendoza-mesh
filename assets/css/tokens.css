@@ -254,6 +254,7 @@ body:has(.explorador) .cabecera {
 
   /* Paneles de vidrio (decorativos: el texto se mide contra --superficie) */
   --panel: rgb(12 19 29 / 0.8);
+  --panel-liviano: rgb(12 19 29 / 0.94); /* sin desenfoque (modo liviano de la escena) */
   --panel-borde: rgb(148 178 210 / 0.16);
 
   /* Escena nocturna */
