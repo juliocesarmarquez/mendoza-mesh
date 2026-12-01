@@ -31,6 +31,14 @@
   mask-image: linear-gradient(180deg, #000 94%, transparent 100%);
 }
 .escena-lista .escena__respaldo { opacity: 0; visibility: hidden; }
+/* En el explorador, el lienzo recibe el puntero: se arrastra para girar y se
+   tocan los nodos. El gesto vertical sigue desplazando la página. */
+.escena--portada.escena-lista .escena__lienzo {
+  pointer-events: auto;
+  touch-action: pan-y;
+  cursor: grab;
+}
+.escena--portada .escena__lienzo--arrastrando { cursor: grabbing; }
 @media (prefers-reduced-motion: no-preference) {
   .escena__respaldo { transition: opacity 0.5s ease-out, visibility 0s 0.5s; }
 }
@@ -81,16 +89,25 @@
 }
 @media (min-width: 60rem) {
   /* La rejilla deja de ser el contenedor de la escena: la escena cubre la sección */
+  /* La sección mide lo mismo que la pantalla (con un mínimo): la lista de
+     nodos se desplaza dentro del panel, así la malla entera queda a la vista. */
   .explorador__rejilla {
     position: static;
-    grid-template-columns: minmax(21rem, 26rem) minmax(0, 1fr);
+    grid-template-columns: minmax(22rem, 28rem) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
     gap: var(--esp-6);
-    min-height: calc(100svh - var(--alto-cabecera));
+    height: calc(100vh - var(--alto-cabecera));
+    height: calc(100svh - var(--alto-cabecera));
+    min-height: 40rem;
     padding: var(--esp-5) var(--esp-6);
   }
   .explorador__panel {
     position: relative;
-    align-self: start;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    max-height: 100%;
+    overflow: hidden;
     padding: var(--esp-6) var(--esp-5) var(--esp-5);
     background: var(--panel);
     border: 1px solid var(--panel-borde);
@@ -100,6 +117,16 @@
     backdrop-filter: blur(14px) saturate(1.2);
   }
   .explorador__vista { position: relative; }
+  .explorador__datos,
+  .explorador__nodos {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+  .explorador__panel .lista-nodos { flex: 1 1 auto; min-height: 6.5rem; max-height: none; }
+  .explorador .explorador__intro h1 { font-size: clamp(2.4rem, 1.6rem + 1.6vw, 3.4rem); white-space: nowrap; }
+  .explorador__acciones .boton { padding-inline: 1.1rem; font-size: 1rem; min-height: 2.75rem; }
 }
 
 /* Chip con un punto que «late», como un indicador de transmisión */
@@ -501,7 +528,49 @@
   .ficha__datos dt { letter-spacing: 0.06em; }
   .ficha__datos dd { font-size: 0.875rem; }
   .ficha__explicacion { font-size: 0.875rem; }
+  .ficha__bateria,
+  .ficha__nota { display: none; }
+  .ficha__historia { font-size: 0.875rem; }
 }
+
+.ficha__historia {
+  margin-top: var(--esp-3);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+.ficha__explicacion strong { color: var(--texto); font-family: var(--fuente-mono); font-size: 0.8125rem; }
+.ficha__nota {
+  margin-top: var(--esp-2);
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-align: center;
+  color: var(--texto-suave);
+}
+
+/* Etiqueta que sigue al nodo señalado con el puntero (decorativa: la lista
+   tiene la misma información) */
+.explorador__etiqueta {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 3;
+  margin: -2.6rem 0 0 0.9rem;
+  padding: 0.25rem 0.6rem;
+  background: var(--panel);
+  border: 1px solid var(--panel-borde);
+  border-radius: var(--radio-chico);
+  font-family: var(--fuente-mono);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+  pointer-events: none;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+/* Pantalla completa: la sección ocupa toda la pantalla y el panel se desplaza */
+.explorador:fullscreen { overflow-y: auto; }
+.explorador:fullscreen .explorador__rejilla { height: 100vh; height: 100dvh; }
 
 .explorador__ayuda {
   align-self: center;

@@ -1,19 +1,28 @@
-// Mendoza Mesh: escena 3D decorativa (cordillera low poly con una malla de nodos).
+// Mendoza Mesh: escena 3D nocturna (cordillera low poly con una malla de nodos).
 //
 // La carga assets/js/interfaz.js, solo si el navegador soporta módulos y WebGL 2,
 // si no pediste reducir el movimiento y cuando el contenedor está a la vista.
 // Mientras tanto (y si algo falla) se ve la ilustración de respaldo.
+//
+// En la portada es el explorador de la malla: se gira arrastrando, se toca un
+// nodo para enviar un mensaje y la interfaz (explorador.js) muestra la lista,
+// los controles y la ficha. En las cabeceras internas es solo decorativa.
+//
 // Sigue las prácticas de three.js r186: setAnimationLoop, Timer, sin crear
 // objetos dentro del bucle, una sola llamada de dibujo por tipo de objeto.
 import * as THREE from "../../../vendor/three/three.min.js";
-import { crearTerreno, colorearTerreno, crearVinedo, colorearVinedo, aleatorio } from "./terreno.js";
+import { crearTerreno, colorearTerreno, crearVinedo, colorearVinedo, aleatorio, alturaEn } from "./terreno.js";
 import { crearMalla } from "./malla.js";
 
+// intervalo: segundos entre un mensaje automático y el siguiente.
 const PRESETS = {
-  portada: { ancho: 360, segX: 84, segZ: 28, nodos: 14, saltos: 3, estrellas: 180, dpr: 2, fps: 60, puntero: true, scroll: true, vinedo: true },
-  movil: { ancho: 300, segX: 52, segZ: 18, nodos: 9, saltos: 3, estrellas: 100, dpr: 1.5, fps: 30, puntero: false, scroll: true, vinedo: true },
-  cabecera: { ancho: 620, segX: 76, segZ: 14, nodos: 7, saltos: 2, estrellas: 60, dpr: 1.5, fps: 30, puntero: false, scroll: false, vinedo: false },
+  portada: { ancho: 360, segX: 84, segZ: 28, nodos: 14, estrellas: 220, luces: 170, dpr: 2, fps: 60, scroll: true, vinedo: true, intervalo: 1.4 },
+  movil: { ancho: 300, segX: 52, segZ: 18, nodos: 9, estrellas: 120, luces: 90, dpr: 1.5, fps: 30, scroll: true, vinedo: true, intervalo: 1.4 },
+  cabecera: { ancho: 620, segX: 76, segZ: 14, nodos: 7, estrellas: 90, luces: 0, dpr: 1.5, fps: 30, scroll: false, vinedo: false, intervalo: 0.9 },
 };
+const AZIMUT_MAX = 0.42;   // giro máximo al arrastrar (unos 24°)
+const RADIO_TOQUE = 26;    // píxeles alrededor de un nodo que cuentan como tocarlo
+const PIVOTE = new THREE.Vector3(0, 0, -14); // centro del giro de la cámara
 
 // Cede el hilo principal entre etapas: la página sigue respondiendo mientras arranca la escena.
 const ceder = () => new Promise((listo) => setTimeout(listo, 0));
@@ -33,12 +42,35 @@ function leerColores(contenedor) {
     cerroMedio: c("--cerro-medio"),
     cerroLejano: c("--cerro-lejano"),
     nieve: c("--nieve"),
-    nodo: c("--nodo"),
-    nodoBorde: c("--nodo-borde"),
     enlace: c("--enlace-radio"),
     pulso: c("--pulso"),
     astro: c("--astro"),
+    luces: c("--luces"),
+    senal: c("--senal"),
+    seleccion: c("--ocre"),
+    apagado: c("--borde"),
+    rolRouter: c("--rol-router"),
+    rolLate: c("--rol-router-late"),
+    rolClient: c("--rol-client"),
+    rolMute: c("--rol-client-mute"),
   };
+}
+
+// Textura radial suave (halo de la luna y luces del valle).
+function texturaHalo() {
+  const lado = 64;
+  const lienzo = document.createElement("canvas");
+  lienzo.width = lienzo.height = lado;
+  const ctx = lienzo.getContext("2d");
+  const g = ctx.createRadialGradient(lado / 2, lado / 2, 0, lado / 2, lado / 2, lado / 2);
+  g.addColorStop(0, "rgba(255,255,255,1)");
+  g.addColorStop(0.3, "rgba(255,255,255,0.55)");
+  g.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, lado, lado);
+  const textura = new THREE.CanvasTexture(lienzo);
+  textura.colorSpace = THREE.SRGBColorSpace;
+  return textura;
 }
 
 function temaOscuro(contenedor) {
@@ -50,6 +82,8 @@ function temaOscuro(contenedor) {
 
 async function iniciar(contenedor) {
   const tipo = contenedor.dataset.escena;
+  const interactivo = tipo === "portada";
+  const seccion = interactivo ? contenedor.closest(".explorador") : null;
   const angosto = window.matchMedia("(pointer: coarse), (max-width: 40rem)").matches;
   const cfg = tipo === "cabecera" ? PRESETS.cabecera : angosto ? PRESETS.movil : PRESETS.portada;
 
@@ -84,6 +118,7 @@ async function iniciar(contenedor) {
   escena.fog = new THREE.Fog(0xffffff, 62, 185);
   const camara = new THREE.PerspectiveCamera(32, 2, 0.5, 420);
   const base = new THREE.Vector3(0, 15, 56);
+  const camBase = base.clone(); // la posición de base, alejada si hace falta para que entre la malla
   const mira = new THREE.Vector3(0, 6, -30);
   let miraBaseY = 6;
   let objetivo = 0.32;
@@ -94,16 +129,16 @@ async function iniciar(contenedor) {
   const vinedo = cfg.vinedo ? crearVinedo() : null;
   if (vinedo) escena.add(vinedo);
 
-  // Sol (o luna) que se esconde detrás de la cordillera, como al atardecer en Mendoza.
+  // Luna sobre la cordillera, con un halo suave.
   const disco = new THREE.CircleGeometry(1, 56);
   const matAstro = new THREE.MeshBasicMaterial({ fog: false });
-  const matResplandor = new THREE.MeshBasicMaterial({ fog: false, transparent: true, opacity: 0.16, depthWrite: false });
+  const matResplandor = new THREE.MeshBasicMaterial({ fog: false, transparent: true, opacity: 0.22, depthWrite: false, map: texturaHalo(), blending: 2 /* aditiva */ });
   const astro = new THREE.Mesh(disco, matAstro);
-  const resplandor = new THREE.Mesh(disco, matResplandor);
+  const resplandor = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), matResplandor);
   astro.renderOrder = resplandor.renderOrder = -1;
   escena.add(resplandor, astro);
 
-  // Estrellas (solo en modo oscuro)
+  // Estrellas
   const geoEstrellas = new THREE.BufferGeometry();
   geoEstrellas.setAttribute("position", new THREE.BufferAttribute(new Float32Array(cfg.estrellas * 3), 3));
   const matEstrellas = new THREE.PointsMaterial({ size: 1.7 * pixeles, sizeAttenuation: false, fog: false, transparent: true, opacity: 0.7, depthWrite: false });
@@ -112,18 +147,78 @@ async function iniciar(contenedor) {
   estrellas.renderOrder = -2;
   escena.add(estrellas);
 
-  let malla = null;
-  let aspectoMalla = 0;
+  // Luces de los pueblos del valle (puntos cálidos, como las ciudades vistas de noche)
+  let luces = null;
+  if (cfg.luces) {
+    const azarLuces = aleatorio(2603);
+    const pos = new Float32Array(cfg.luces * 3);
+    const pueblos = Array.from({ length: 7 }, () => ({ x: (azarLuces() - 0.5) * 150, z: 2 + azarLuces() * 22, r: 2.5 + azarLuces() * 5 }));
+    for (let i = 0; i < cfg.luces; i++) {
+      const p = pueblos[i % pueblos.length];
+      const ang = azarLuces() * Math.PI * 2, rad = Math.sqrt(azarLuces()) * p.r;
+      const x = p.x + Math.cos(ang) * rad * 1.6, z = p.z + Math.sin(ang) * rad * 0.6;
+      pos.set([x, alturaEn(x, z) + 0.12, z], i * 3);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    luces = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.32, map: texturaHalo(), transparent: true, depthWrite: false, blending: 2 }));
+    escena.add(luces);
+  }
 
-  // --- Encuadre: el texto de la página queda siempre sobre el cielo ------------
+  let malla = null;
+  let zonaMalla = 0;
+  // Lo que pasa en la simulación (mensajes, recepciones, resultado) se avisa al explorador.
+  let interfaz = null;
+  function avisar(tipo, datos) { if (interfaz) interfaz.alAviso(tipo, datos); }
+
+  // --- Encuadre ------------------------------------------------------------------
+  // «Zona libre»: el rectángulo del lienzo donde tiene que quedar la malla. En la
+  // portada es la vista del explorador (a la derecha del panel en escritorio);
+  // en las cabeceras, todo el lienzo.
+  let ancho = lienzo.clientWidth || 1;
+  let alto = lienzo.clientHeight || 1;
+  const zona = { x: 0, y: 0, w: 1, h: 1, arriba: 0 };
+  function medirZona() {
+    zona.x = 0; zona.y = 0; zona.w = ancho; zona.h = alto; zona.arriba = 0;
+    if (!interactivo) return;
+    const rL = lienzo.getBoundingClientRect();
+    const vista = seccion.querySelector(".explorador__vista");
+    if (!vista || !rL.width) return;
+    const rV = vista.getBoundingClientRect();
+    zona.x = Math.max(0, rV.left - rL.left);
+    zona.w = Math.min(ancho - zona.x, rV.width);
+    zona.y = Math.max(0, rV.top - rL.top);
+    zona.h = Math.min(alto - zona.y, rV.height);
+    // Las cumbres quedan debajo de los controles.
+    const controles = seccion.querySelector(".explorador__controles");
+    const rC = controles && !controles.hidden ? controles.getBoundingClientRect() : null;
+    zona.arriba = rC && rC.height ? rC.bottom - rL.top + 20 : zona.y + 64;
+  }
+
+  // Corre el centro de la proyección al centro de la zona libre (setViewOffset).
+  function aplicarDesplazamiento() {
+    const s = Math.round(zona.x + zona.w / 2 - ancho / 2);
+    if (Math.abs(s) < 2) {
+      camara.aspect = ancho / alto;
+      camara.clearViewOffset();
+    } else {
+      const total = ancho + 2 * Math.abs(s);
+      camara.aspect = total / alto;
+      camara.setViewOffset(total, alto, Math.abs(s) - s, 0, ancho, alto);
+    }
+    camara.updateProjectionMatrix();
+  }
+
   const _p = new THREE.Vector3();
   const _q = new THREE.Vector3();
+  // Franja horizontal (en coordenadas normalizadas) donde se mide el encuadre.
+  const franja = [-1.25, 1.25];
   function techo() {
     camara.updateMatrixWorld();
     let max = -Infinity;
     const revisar = () => {
       _p.project(camara);
-      if (_p.z < 1 && _p.x > -1.25 && _p.x < 1.25 && _p.y > max) max = _p.y;
+      if (_p.z < 1 && _p.x > franja[0] && _p.x < franja[1] && _p.y > max) max = _p.y;
     };
     for (let i = 0; i < grilla.length; i += 3) {
       _p.set(grilla[i], grilla[i + 1], grilla[i + 2]);
@@ -134,39 +229,54 @@ async function iniciar(contenedor) {
   }
 
   function calcularObjetivo() {
-    const rLienzo = lienzo.getBoundingClientRect();
-    if (tipo === "portada") {
-      // Las cumbres quedan en la vista (la zona libre del explorador), debajo
-      // de los controles.
-      const vista = contenedor.parentElement.querySelector(".explorador__vista");
-      if (!vista) return 0.38;
-      const rVista = vista.getBoundingClientRect();
-      const arriba = (rVista.top - rLienzo.top) / rLienzo.height;
-      return Math.min(0.62, Math.max(0.36, arriba + 0.14));
-    }
+    if (interactivo) return Math.min(0.55, Math.max(0.12, zona.arriba / alto));
+    // Cabeceras: las cumbres quedan debajo del texto.
     const referencia = contenedor.parentElement.querySelector(".banda-pagina__texto");
     if (!referencia) return 0.32;
+    const rLienzo = lienzo.getBoundingClientRect();
     const rTexto = referencia.getBoundingClientRect();
-    const margen = 16;
-    return Math.min(0.62, Math.max(0.22, (rTexto.bottom - rLienzo.top + margen) / rLienzo.height));
+    return Math.min(0.62, Math.max(0.22, (rTexto.bottom - rLienzo.top + 16) / rLienzo.height));
+  }
+
+  // El nodo más bajo en pantalla (fracción de la altura, desde arriba).
+  function piso() {
+    let min = Infinity;
+    for (const punta of malla.puntas) {
+      _p.copy(punta).project(camara);
+      if (_p.x > franja[0] && _p.x < franja[1]) min = Math.min(min, _p.y);
+    }
+    return (1 - min) / 2;
   }
 
   function encuadrar() {
-    camara.aspect = ancho / alto;
-    camara.updateProjectionMatrix();
+    medirZona();
+    aplicarDesplazamiento();
     objetivo = calcularObjetivo();
-    camara.position.copy(base);
-    // Búsqueda binaria: a qué altura mira la cámara para que la cumbre más alta
-    // quede justo debajo del texto.
-    let bajo = -40, alto_ = 40;
-    for (let i = 0; i < 18; i++) {
-      const medio = (bajo + alto_) / 2;
-      mira.set(0, medio, -30);
-      camara.lookAt(mira);
-      if (techo() < objetivo) bajo = medio;
-      else alto_ = medio;
+    if (interactivo) {
+      franja[0] = (zona.x / ancho) * 2 - 1;
+      franja[1] = ((zona.x + zona.w) / ancho) * 2 - 1;
     }
-    miraBaseY = alto_;
+    // En el explorador, la malla entera (de las cumbres al valle) tiene que
+    // entrar en la vista, por encima de la ayuda: si no entra, la cámara se aleja.
+    const limiteAbajo = (zona.y + zona.h - Math.max(60, zona.h * 0.12)) / alto;
+    for (let alejar = 1; ; alejar += 0.08) {
+      camBase.copy(base).sub(PIVOTE).multiplyScalar(alejar).add(PIVOTE);
+      camara.position.copy(camBase);
+      // Búsqueda binaria: a qué altura mira la cámara para que la cumbre más alta
+      // quede justo en el objetivo.
+      let bajo = -40, alto_ = 40;
+      for (let i = 0; i < 18; i++) {
+        const medio = (bajo + alto_) / 2;
+        mira.set(0, medio, -30);
+        camara.lookAt(mira);
+        if (techo() < objetivo) bajo = medio;
+        else alto_ = medio;
+      }
+      miraBaseY = alto_;
+      mira.set(0, miraBaseY, -30);
+      camara.lookAt(mira);
+      if (!interactivo || !malla || alejar >= 1.7 || piso() <= limiteAbajo) break;
+    }
     mira.set(0, miraBaseY, -30);
     camara.lookAt(mira);
     camara.updateMatrixWorld();
@@ -180,13 +290,11 @@ async function iniciar(contenedor) {
 
   // Rectángulos (en coordenadas de pantalla normalizadas) del texto sobre el lienzo.
   function zonasOcupadas() {
-    const selector = tipo === "portada"
-      ? ".explorador__chip, .explorador h1, .explorador__bajada, .explorador__acciones"
-      : ".banda-pagina__texto > *";
+    if (interactivo) return [];
     const rL = lienzo.getBoundingClientRect();
     const margen = 18;
     const zonas = [];
-    for (const el of contenedor.parentElement.querySelectorAll(selector)) {
+    for (const el of contenedor.parentElement.querySelectorAll(".banda-pagina__texto > *")) {
       const r = el.getBoundingClientRect();
       if (!r.width || !r.height) continue;
       zonas.push([
@@ -201,21 +309,26 @@ async function iniciar(contenedor) {
 
   function ubicarCielo() {
     const horizonte = 1 - 2 * objetivo; // y (NDC) de la cumbre más alta
-    direccionEnPantalla(0.56, horizonte - 0.16, 300, astro.position);
-    resplandor.position.copy(astro.position);
-    const radio = 300 * Math.tan(THREE.MathUtils.degToRad(camara.fov / 2)) * 0.2;
-    astro.scale.setScalar(radio);
-    resplandor.scale.setScalar(radio * 1.9);
+    // En el explorador, la luna asoma detrás de la cordillera, a la derecha.
+    if (interactivo) direccionEnPantalla(0.84, horizonte - 0.04, 300, astro.position);
+    else direccionEnPantalla(0.62, Math.min(0.8, horizonte + 0.22), 300, astro.position);
+    // El halo va apenas detrás del disco, para que no compitan en profundidad.
+    resplandor.position.copy(astro.position).sub(camara.position).multiplyScalar(1.01).add(camara.position);
+    const radio = 300 * Math.tan(THREE.MathUtils.degToRad(camara.fov / 2)) * (interactivo ? 0.075 : 0.15);
+    // La perspectiva estira lo que está lejos del centro: se compensa en x.
+    camara.getWorldDirection(_q);
+    const coseno = Math.max(0.35, _q.dot(_p.copy(astro.position).sub(camara.position).normalize()));
+    astro.scale.set(radio * coseno, radio, 1);
+    resplandor.scale.set(radio * 3.2 * coseno, radio * 3.2, 1);
     astro.lookAt(camara.position);
     resplandor.lookAt(camara.position);
-    // Las estrellas evitan el texto y la ilustración del equipo, para no
-    // ensuciar la lectura: las que caerían encima se descartan.
+    // Las estrellas evitan el texto de las cabeceras: las que caerían encima se descartan.
     const ocupadas = zonasOcupadas();
     const azar = aleatorio(4653);
     const arr = geoEstrellas.attributes.position.array;
     let puestas = 0;
     for (let intento = 0; intento < cfg.estrellas * 6 && puestas < cfg.estrellas; intento++) {
-      const x = azar() * 2.4 - 1.2, y = horizonte - 0.1 + azar() * (1.1 - horizonte);
+      const x = azar() * 2.6 - 1.3, y = horizonte - 0.1 + azar() * (1.1 - horizonte);
       if (ocupadas.some((z) => x > z[0] && x < z[2] && y > z[1] && y < z[3])) continue;
       direccionEnPantalla(x, y, 360, _q);
       arr[puestas * 3] = _q.x;
@@ -232,11 +345,15 @@ async function iniciar(contenedor) {
       escena.remove(malla.grupo);
       liberar(malla.grupo);
     }
-    const mitad = Math.tan(THREE.MathUtils.degToRad(camara.fov / 2)) * camara.aspect;
-    malla = crearMalla(cfg, (z) => (base.z - z) * mitad, camara);
-    aspectoMalla = camara.aspect;
+    // Media anchura útil a cada profundidad: la de la zona libre.
+    const tan = Math.tan(THREE.MathUtils.degToRad(camara.fov / 2));
+    const proporcion = zona.w / alto;
+    malla = crearMalla(cfg, (z) => (base.z - z) * tan * proporcion * 0.94, camara, avisar);
+    zonaMalla = proporcion;
     escena.add(malla.grupo);
     if (colores) malla.colorear(colores);
+    malla.automatico(!pausado && !suspendido, saltos);
+    if (interfaz) interfaz.alReconstruir();
   }
 
   // --- Colores del tema ------------------------------------------------------------
@@ -252,14 +369,22 @@ async function iniciar(contenedor) {
     matResplandor.color.copy(colores.astro);
     matEstrellas.color.copy(colores.astro);
     estrellas.visible = oscuro;
+    if (luces) {
+      luces.material.color.copy(colores.luces);
+      luces.visible = oscuro;
+    }
     if (!enMarcha && !destruida) renderer.render(escena, camara);
   }
 
   await ceder();
 
+  // --- Estado de la simulación ------------------------------------------------------
+  let saltos = 3;
+  let pausado = false;
+  let suspendido = false; // los envíos automáticos esperan mientras la ficha está abierta
+  let seleccionado = -1;
+
   // --- Tamaño ---------------------------------------------------------------------
-  let ancho = lienzo.clientWidth || 1;
-  let alto = lienzo.clientHeight || 1;
   renderer.setSize(ancho, alto, false);
   encuadrar();
   construirMalla();
@@ -272,7 +397,7 @@ async function iniciar(contenedor) {
     alto = h;
     renderer.setSize(w, h, false);
     encuadrar();
-    if (Math.abs(camara.aspect / aspectoMalla - 1) > 0.2) {
+    if (Math.abs(zona.w / alto / zonaMalla - 1) > 0.2) {
       construirMalla();
       encuadrar();
     }
@@ -280,36 +405,165 @@ async function iniciar(contenedor) {
   });
   observadorTamano.observe(lienzo);
 
-  // --- Puntero y scroll ------------------------------------------------------------
-  const puntero = { nx: 0, ny: 0, x: 0, y: 0, reciente: false, ultimo: -10 };
-  let progreso = 0;
-  function alMoverPuntero(e) {
-    if (e.pointerType === "touch") return;
-    puntero.nx = (e.clientX / window.innerWidth) * 2 - 1;
-    puntero.ny = (e.clientY / window.innerHeight) * 2 - 1;
+  // --- Puntero: girar, señalar y tocar nodos (solo en la portada) -------------------
+  const orbita = { az: 0, el: 0, azObj: 0, elObj: 0, zoom: 1, zoomObj: 1, tocada: false };
+  const arrastre = { activo: false, id: null, x: 0, y: 0, movio: false, az: 0, el: 0 };
+  let encima = -1;
+  function enLienzo(e) {
     const r = lienzo.getBoundingClientRect();
-    puntero.x = e.clientX - r.left;
-    puntero.y = e.clientY - r.top;
-    const rc = contenedor.getBoundingClientRect();
-    if (e.clientY >= rc.top && e.clientY <= rc.bottom) puntero.ultimo = tiempo;
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
   }
+  function alBajarPuntero(e) {
+    if (e.button !== 0) return;
+    arrastre.activo = true;
+    arrastre.id = e.pointerId;
+    arrastre.x = e.clientX;
+    arrastre.y = e.clientY;
+    arrastre.movio = false;
+    arrastre.az = orbita.azObj;
+    arrastre.el = orbita.elObj;
+  }
+  function alMoverPuntero(e) {
+    if (arrastre.activo && e.pointerId === arrastre.id) {
+      const dx = e.clientX - arrastre.x, dy = e.clientY - arrastre.y;
+      if (!arrastre.movio && Math.hypot(dx, dy) > 6) {
+        arrastre.movio = true;
+        lienzo.setPointerCapture(e.pointerId);
+        lienzo.classList.add("escena__lienzo--arrastrando");
+      }
+      if (arrastre.movio) {
+        orbita.tocada = true;
+        orbita.azObj = Math.max(-AZIMUT_MAX, Math.min(AZIMUT_MAX, arrastre.az - dx * 0.0035));
+        orbita.elObj = Math.max(0, Math.min(1, arrastre.el + dy * 0.004));
+      }
+      return;
+    }
+    if (e.pointerType !== "mouse") return;
+    const p = enLienzo(e);
+    senalar(malla.nodoCerca(p.x, p.y, ancho, alto, RADIO_TOQUE));
+  }
+  function alSoltarPuntero(e) {
+    if (!arrastre.activo || e.pointerId !== arrastre.id) return;
+    arrastre.activo = false;
+    lienzo.classList.remove("escena__lienzo--arrastrando");
+    if (arrastre.movio) return;
+    // Fue un toque: si hay un nodo cerca, se elige y envía un mensaje.
+    const p = enLienzo(e);
+    const i = malla.nodoCerca(p.x, p.y, ancho, alto, e.pointerType === "mouse" ? RADIO_TOQUE : RADIO_TOQUE * 1.6);
+    if (i >= 0) api.enviar(i);
+  }
+  function alCancelarPuntero() {
+    arrastre.activo = false;
+    lienzo.classList.remove("escena__lienzo--arrastrando");
+  }
+  function alSalirPuntero() { senalar(-1); }
+  function alDobleClic() {
+    orbita.azObj = 0;
+    orbita.elObj = 0;
+    orbita.zoomObj = 1;
+  }
+  function alRueda(e) {
+    // La rueda acerca la vista solo en pantalla completa (si no, roba el scroll).
+    if (document.fullscreenElement !== seccion) return;
+    e.preventDefault();
+    orbita.zoomObj = Math.max(0.62, Math.min(1, orbita.zoomObj * (e.deltaY > 0 ? 1.06 : 0.94)));
+  }
+  function senalar(i) {
+    if (i === encima) return;
+    encima = i;
+    malla.resaltar(i);
+    lienzo.style.cursor = i >= 0 ? "pointer" : "";
+    if (interfaz) interfaz.alSenalar(i);
+  }
+  if (interactivo) {
+    lienzo.addEventListener("pointerdown", alBajarPuntero);
+    lienzo.addEventListener("pointermove", alMoverPuntero);
+    lienzo.addEventListener("pointerup", alSoltarPuntero);
+    lienzo.addEventListener("pointercancel", alCancelarPuntero);
+    lienzo.addEventListener("pointerleave", alSalirPuntero);
+    lienzo.addEventListener("dblclick", alDobleClic);
+    lienzo.addEventListener("wheel", alRueda, { passive: false });
+  }
+
+  // Scroll: al bajar por la página, la cámara sube un poco y mira hacia el valle.
+  let progreso = 0;
   function alHacerScroll() {
     const r = contenedor.getBoundingClientRect();
     progreso = Math.min(1, Math.max(0, -r.top / r.height));
   }
-  if (cfg.puntero) window.addEventListener("pointermove", alMoverPuntero, { passive: true });
   if (cfg.scroll) {
     window.addEventListener("scroll", alHacerScroll, { passive: true });
     alHacerScroll();
   }
 
+  // --- API para la interfaz del explorador --------------------------------------------
+  const api = {
+    nodos: () => malla.nodos,
+    datos: (i) => malla.datos(i),
+    get saltos() { return saltos; },
+    set saltos(v) {
+      saltos = Math.max(1, Math.min(7, Math.round(v)));
+      malla.automatico(!pausado && !suspendido, saltos);
+    },
+    get pausado() { return pausado; },
+    pausar(valor) {
+      pausado = !!valor;
+      malla.automatico(!pausado && !suspendido, saltos);
+    },
+    // Con la ficha abierta, los mensajes automáticos esperan (así se lee el resultado).
+    suspender(valor) {
+      suspendido = !!valor;
+      malla.automatico(!pausado && !suspendido, saltos);
+    },
+    enviar(i) {
+      if (pausado) {
+        pausado = false;
+        if (interfaz) interfaz.alReanudar();
+      }
+      api.seleccionar(i);
+      malla.enviar(i, saltos, true);
+    },
+    enviarAlAzar() {
+      const n = malla.nodos.length;
+      let i = Math.floor(Math.random() * n);
+      if (i === seleccionado) i = (i + 1) % n;
+      api.enviar(i);
+    },
+    seleccionar(i) {
+      seleccionado = i;
+      malla.seleccionar(i);
+      if (interfaz) interfaz.alSeleccionar(i);
+    },
+    // Posición de un nodo en la sección (para la etiqueta), o null.
+    posicion(i) {
+      const p = malla.proyectar(i, ancho, alto);
+      if (!p) return null;
+      const rL = lienzo.getBoundingClientRect();
+      const rS = seccion.getBoundingClientRect();
+      return { x: p.x + rL.left - rS.left, y: p.y + rL.top - rS.top };
+    },
+    pantallaCompleta() {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else if (seccion.requestFullscreen) seccion.requestFullscreen().catch(() => {});
+    },
+    reencuadrar() {
+      encuadrar();
+      if (Math.abs(zona.w / alto / zonaMalla - 1) > 0.2) {
+        construirMalla();
+        encuadrar();
+      }
+    },
+  };
+
   // --- Bucle ------------------------------------------------------------------------
   const timer = new THREE.Timer();
   timer.connect(document); // congela el tiempo mientras la pestaña está oculta
   const paso = 1 / cfg.fps;
-  const suavizado = { x: 0, y: 0 };
   let acumulado = 0;
-  let tiempo = 0;
+  let tiempo = 0;      // tiempo de la escena (cámara)
+  let tiempoSim = 0;   // tiempo de la simulación (se detiene con la pausa)
+
+  const _mira0 = new THREE.Vector3();
 
   function animar() {
     timer.update();
@@ -318,21 +572,34 @@ async function iniciar(contenedor) {
     const dt = Math.min(acumulado, 0.1);
     acumulado = 0;
     tiempo += dt;
+    if (!pausado) tiempoSim += dt;
 
-    // La cámara sigue al puntero con suavidad (o se balancea sola) y, al bajar
-    // por la página, sube un poco y mira hacia el valle: un «sobrevuelo».
-    // Solo sube: así la cordillera nunca tapa el texto.
-    const objetivoX = cfg.puntero ? puntero.nx : Math.sin(tiempo * 0.12) * 0.7;
-    const objetivoY = cfg.puntero ? Math.max(0, puntero.ny) : 0;
-    const k = 1 - Math.exp(-dt * 2.2);
-    suavizado.x += (objetivoX - suavizado.x) * k;
-    suavizado.y += (objetivoY - suavizado.y) * k;
-    camara.position.set(base.x + suavizado.x * 3.4, base.y + suavizado.y * 1.4 + progreso * 5, base.z);
-    mira.set(suavizado.x * 1.2, miraBaseY - progreso * 2.5, -30);
+    const k = 1 - Math.exp(-dt * 3);
+    if (interactivo) {
+      // Giro alrededor del centro de la malla; antes de tocarla, se balancea sola.
+      const vaiven = orbita.tocada ? 0 : Math.sin(tiempo * 0.13) * 0.07;
+      orbita.az += (orbita.azObj + vaiven - orbita.az) * k;
+      orbita.el += (orbita.elObj - orbita.el) * k;
+      orbita.zoom += (orbita.zoomObj - orbita.zoom) * k;
+      const r = Math.hypot(camBase.x - PIVOTE.x, camBase.z - PIVOTE.z) * orbita.zoom;
+      camara.position.set(
+        PIVOTE.x + Math.sin(orbita.az) * r,
+        camBase.y * (0.7 + 0.3 * orbita.zoom) + orbita.el * 9 + progreso * 5,
+        PIVOTE.z + Math.cos(orbita.az) * r,
+      );
+      _mira0.set(0, miraBaseY - orbita.el * 4 - progreso * 2.5, -30).sub(PIVOTE);
+      const c = Math.cos(orbita.az), s = Math.sin(orbita.az);
+      mira.set(PIVOTE.x + _mira0.x * c + _mira0.z * s, PIVOTE.y + _mira0.y, PIVOTE.z - _mira0.x * s + _mira0.z * c);
+    } else {
+      // Cabeceras: un vaivén lento.
+      const x = Math.sin(tiempo * 0.12) * 0.7;
+      camara.position.set(base.x + x * 3.4, base.y, base.z);
+      mira.set(x * 1.2, miraBaseY, -30);
+    }
     camara.lookAt(mira);
 
-    puntero.reciente = tiempo - puntero.ultimo < 4;
-    malla.actualizar(tiempo, dt, puntero, ancho, alto);
+    malla.actualizar(tiempoSim, pausado ? 0 : dt);
+    if (interfaz) interfaz.alCuadro();
     renderer.render(escena, camara);
   }
 
@@ -371,12 +638,13 @@ async function iniciar(contenedor) {
     enMarcha = false;
     observadorTamano.disconnect();
     observadorVista.disconnect();
-    window.removeEventListener("pointermove", alMoverPuntero);
     window.removeEventListener("scroll", alHacerScroll);
     document.removeEventListener("visibilitychange", revisarBucle);
     document.removeEventListener("mm:tema", aplicarColores);
     consultaReducir.removeEventListener("change", alCambiarMovimiento);
     timer.dispose();
+    if (interfaz) interfaz.destruir();
+    interfaz = null;
     contenedor.classList.remove("escena-lista"); // vuelve la ilustración de respaldo
     liberar(escena);
     renderer.dispose();
@@ -393,7 +661,13 @@ async function iniciar(contenedor) {
   await renderer.compileAsync(escena, camara); // compila los shaders sin trabar la página
   if (consultaReducir.matches) destruir(); // por si se pidió reducir el movimiento mientras cargaba
   if (destruida) return;
-  malla.actualizar(0, 0, puntero, ancho, alto);
+  if (interactivo) {
+    const { iniciarExplorador } = await import("./explorador.js");
+    if (destruida) return;
+    interfaz = iniciarExplorador(seccion, api);
+    api.reencuadrar(); // los controles ya se ven: el encuadre los tiene en cuenta
+  }
+  malla.actualizar(0, 0);
   renderer.render(escena, camara);
   observadorVista.observe(contenedor);
   window.requestAnimationFrame(() => {
