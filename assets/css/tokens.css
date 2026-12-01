@@ -1,6 +1,6 @@
 /* ==========================================================================
    Mendoza Mesh: variables de diseño (tokens)
-   Paleta inspirada en el paisaje de Cuyo: ocre, vino, verde viñedo y azul
+   Paleta inspirada en el paisaje de Mendoza: ocre, vino, verde viñedo y azul
    cordillera. El contraste de cada par texto/fondo se comprueba con
    herramientas/contraste.py. Si cambiás un color, volvé a correrlo.
    ========================================================================== */
@@ -48,7 +48,7 @@
   --texto: #2A1F1A;
   --texto-suave: #5C4B3F;
 
-  /* Paleta de Cuyo (aptos para texto sobre los tres fondos) */
+  /* Paleta mendocina (aptos para texto sobre los tres fondos) */
   --vino: #7A1F3D;           /* Malbec: enlaces y botón primario */
   --vino-hover: #5E1830;
   --ocre: #8A5212;

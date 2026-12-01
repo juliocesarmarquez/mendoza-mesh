@@ -3,7 +3,7 @@
 # Mendoza Mesh
 
 Sitio didáctico en castellano sobre **LoRa** y **Meshtastic®** para principiantes, makers y
-radioaficionados de Cuyo (Mendoza, San Juan y San Luis), Argentina.
+radioaficionados de Mendoza, Argentina.
 
 Es un sitio estático (HTML, CSS y JavaScript sin frameworks) publicado en GitHub Pages:
 **https://juliocesarmarquez.github.io/mendoza-mesh/**
@@ -78,7 +78,7 @@ El sitio usa rutas relativas, así que funciona igual en `usuario.github.io/mend
 
 ## Antes de publicar
 
-- [ ] Resolver los pendientes de [`VERIFICAR.md`](VERIFICAR.md): tus decisiones (titular, contacto, canales, agenda y relación con el canal MendozaMesh), la categoría de LoRa ante ENACOM y el preset en San Juan y San Luis.
+- [ ] Resolver los pendientes de [`VERIFICAR.md`](VERIFICAR.md): tus decisiones (titular, contacto, canales, agenda y relación con el canal MendozaMesh) y la categoría de LoRa ante ENACOM.
 - [ ] Poner la dirección de contacto real (ver [Editar contenido](#editar-contenido)).
 - [ ] Reemplazar la agenda de ejemplo y completar los canales de la comunidad.
 - [x] Reemplazar la URL provisoria con `herramientas/cambiar_url.py` (hecho: https://juliocesarmarquez.github.io/mendoza-mesh/).
@@ -217,7 +217,8 @@ dirección. El mensaje se limita a 1500 caracteres, porque algunos programas cor
 ## Recuperar el mapa
 
 La sección Mapa (mapa de nodos de Cuyo con Leaflet, ingesta MQTT y su workflow) se retiró el
-23/11/2026 para rehacerla más adelante. Su último estado quedó en la etiqueta git `mapa-v1`:
+23/11/2026 para rehacerla más adelante. Desde el 01/12/2026 el sitio cubre solo Mendoza: si vuelve,
+hay que recortarla a esa provincia. Su último estado quedó en la etiqueta git `mapa-v1`:
 
 ```sh
 git checkout mapa-v1 -- mapa.html assets/js/mapa.js assets/css/mapa.css vendor/leaflet data ingesta .github/workflows/actualizar-mapa.yml
@@ -246,7 +247,7 @@ El buscador lo encuentra solo, sin tocar el JavaScript.
 
 ## Diseño
 
-- **Paleta** inspirada en el paisaje de Cuyo: vino (Malbec), ocre, verde viñedo y azul cordillera,
+- **Paleta** inspirada en el paisaje de Mendoza: vino (Malbec), ocre, verde viñedo y azul cordillera,
   sobre arena (modo claro) o noche andina (modo oscuro). Todos los colores son variables CSS en
   `assets/css/tokens.css`.
 - **Tipografía:** Atkinson Hyperlegible para el texto (diseñada por el Braille Institute para

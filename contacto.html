@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Contacto · Mendoza Mesh</title>
-  <meta name="description" content="Escribinos para hacer una consulta, sumar tu nodo a la red de Cuyo o proponer una charla. El formulario arma un correo que mandás vos.">
+  <meta name="description" content="Escribinos para hacer una consulta, sumar tu nodo a la red de Mendoza o proponer una charla. El formulario arma un correo que mandás vos.">
   <link rel="canonical" href="https://juliocesarmarquez.github.io/mendoza-mesh/contacto.html">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Mendoza Mesh">
   <meta property="og:locale" content="es_AR">
   <meta property="og:title" content="Contacto · Mendoza Mesh">
-  <meta property="og:description" content="Escribinos para hacer una consulta, sumar tu nodo a la red de Cuyo o proponer una charla. El formulario arma un correo que mandás vos.">
+  <meta property="og:description" content="Escribinos para hacer una consulta, sumar tu nodo a la red de Mendoza o proponer una charla. El formulario arma un correo que mandás vos.">
   <meta property="og:url" content="https://juliocesarmarquez.github.io/mendoza-mesh/contacto.html">
   <meta property="og:image" content="https://juliocesarmarquez.github.io/mendoza-mesh/assets/img/og-mendoza-mesh.png">
   <meta property="og:image:width" content="1200">
@@ -111,14 +111,9 @@
               <p class="campo__error" id="c-correo-error" hidden></p>
             </div>
             <div class="campo">
-              <label for="c-provincia">Provincia</label>
-              <select id="c-provincia" name="provincia" data-etiqueta="Provincia">
-                <option value="">Prefiero no decirlo</option>
-                <option>Mendoza</option>
-                <option>San Juan</option>
-                <option>San Luis</option>
-                <option>Otra</option>
-              </select>
+              <label for="c-zona">Departamento o zona</label>
+              <input type="text" id="c-zona" name="zona" maxlength="60" autocomplete="address-level2" data-etiqueta="Departamento o zona" aria-describedby="c-zona-ayuda">
+              <p class="campo__ayuda" id="c-zona-ayuda">Opcional. Por ejemplo: Godoy Cruz, Tunuyán o San Rafael.</p>
             </div>
           </div>
 
@@ -197,7 +192,7 @@
             </svg>
             <span class="marca__nombre">Mendoza <span>Mesh</span></span>
           </a>
-          <p>Comunidad para aprender LoRa y Meshtastic® en Mendoza, San Juan y San Luis.</p>
+          <p>Comunidad para aprender LoRa y Meshtastic® en Mendoza.</p>
           <p class="pie__senal" aria-hidden="true">32°53′ S · 68°50′ O · 915–928 MHz</p>
         </div>
         <nav aria-label="Aprender">

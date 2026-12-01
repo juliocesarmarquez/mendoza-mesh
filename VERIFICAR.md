@@ -4,7 +4,7 @@ Todo lo que el sitio marca como `[verificar]` o que todavía no está confirmado
 Los números se mantienen entre fases (el 9 ya está resuelto). Cuando resolvamos uno, pasa a «Resueltos» con su fuente.
 
 Para ver los marcadores que quedan en las páginas:
-`python3 herramientas/revisar_enlaces.py --verificar` (hoy son 9 marcas para 7 ítems).
+`python3 herramientas/revisar_enlaces.py --verificar` (hoy son 8 marcas para 6 ítems).
 
 ## Abiertos
 
@@ -24,16 +24,11 @@ Para ver los marcadores que quedan en las páginas:
 |---|---|---|---|---|
 | 5 | En qué categoría de la Res. ENACOM 4653/19 entra LoRa | `lora.html`, `preguntas.html`, `equipos.html` (alta potencia), `laboratorio.html` (calculadora) | Los límites ya están confirmados (ver «Resueltos»), pero cambian según el tipo de sistema: banda ancha digital (1 W y 4 W de PIRE, con un ancho mínimo de 500 kHz), salto de frecuencia o «otros sistemas» (200 µW de PIRE). La norma no nombra a LoRa, que usa espectro ensanchado por chirp (ni DSSS ni OFDM) y no salta de frecuencia en Meshtastic. La norma técnica de la Res. 1132/2023 dice que su lista de tecnologías «no es exhaustiva» y deja otras «a consideración de ENACOM» | Consulta a ENACOM, o el registro RAMATEL de algún equipo LoRa homologado en el país |
 
-### La red de Cuyo
-
-| # | Ítem | Dónde aparece | Por qué está pendiente | Fuente sugerida |
-|---|---|---|---|---|
-| 8 | Preset en San Juan y San Luis | `meshtastic.html` (presets) | Para Mendoza, MeshArg indica Long Fast (canal MendozaMesh). Para San Juan y San Luis no encontré datos | Hilos provinciales del Telegram de MeshArg |
-
 ## Resueltos
 
 | Ítem | Resolución | Fuente |
 |---|---|---|
+| 8. Preset en San Juan y San Luis (01/12/2026) | Descartado: el sitio cubre solo Mendoza, donde MeshArg indica Long Fast (canal MendozaMesh). Se quitaron San Juan y San Luis de todas las páginas | Decisión tuya, 01/12/2026 |
 | Límites de la banda 915–928 MHz (parte del ítem 5, 01/12/2026) | Res. 581/18, anexo: 30 dBm (1 W) conducidos y 36 dBm (4 W) de PIRE; con antenas de más de 6 dBi se baja la potencia en lo que excedan. Los equipos tienen que estar homologados (art. 4.3). Res. 4653/19, anexo técnico (IF-2019-39048876): banda ancha digital, 1 W y 4 W de PIRE, ancho de al menos 500 kHz y 8 dBm en 3 kHz; salto de frecuencia, 1 W y 4 W con 50 frecuencias o más, y 0,25 W y 1 W con 25 a 49; otros sistemas, 200 µW de PIRE. La Res. 1132/2023 aprobó las normas técnicas de ensayo con los mismos límites. La calculadora del Laboratorio avisa si la PIRE supera 36 dBm | https://www.enacom.gob.ar/multimedia/normativas/2018/res581MM.pdf, https://www.enacom.gob.ar/multimedia/normativas/2019/res4653.pdf y https://www.enacom.gob.ar/multimedia/normativas/2023/res1132.pdf |
 | Observatorio Pierre Auger (nuevo, 01/12/2026) | La Res. 4653/19 (art. 11) obliga a evitar interferencias perjudiciales a sus estaciones. También cita la Res. 2772/98, que modificó el cuadro de bandas (CABFRA) para proteger su sistema en 902–928 y 2400–2483,5 MHz, entre los paralelos 34°40′ y 35°50′ S y los meridianos 68°30′ y 69°55′ O. Se agregó un aviso en `lora.html` | https://www.enacom.gob.ar/multimedia/normativas/2019/res4653.pdf |
 | 6. Región ANZ para Argentina (01/12/2026) | En el firmware, ANZ va de 915 a 928 MHz con un límite de 30 dBm (`RDEF(ANZ, 915.0f, 928.0f, …, 30, …)`): coincide exactamente con la banda de uso compartido y con el techo de potencia conducida de ENACOM. US (902–928 MHz) incluye el tramo de 902 a 915 MHz, que queda fuera de esa banda | `src/mesh/RadioInterface.cpp` de https://github.com/meshtastic/firmware y la Res. 581/18 |
